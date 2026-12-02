@@ -498,3 +498,64 @@ footer b{color:var(--ink2)}
   .planner-day-rain { grid-column: 4; margin: 0; font-size: .7rem; }
   .planner-rain-meter { margin-bottom: 0; }
 }
+
+/* Planner: keep the first read about dates, not configuration. */
+.planner-width { width: min(calc(100% - 36px), 920px); }
+.planner-intro { padding: 30px 0 19px; }
+.planner-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.planner-controls form { gap: 14px; padding: 14px 0; }
+.planner-options { gap: 12px 10px; }
+.planner input:not([type=radio]), .planner select, .planner-segments, .planner .planner-submit { min-height: 42px; }
+.planner-advanced { grid-column: 1 / -1; min-width: 0; }
+.planner :is(.planner-advanced, .planner-alternatives, .planner-packing, .planner-evidence, .planner-result-details) > summary {
+  padding-block: 9px; color: var(--planner-blue); font-size: .875rem; font-weight: 650; cursor: pointer;
+}
+.planner-advanced summary small { margin-inline-start: .45rem; color: var(--planner-muted); font: inherit; font-weight: 450; }
+.planner-advanced-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 0 7px; }
+.planner-advanced-fields :is(.planner-period-field, .planner-preference) { grid-column: span 1; }
+.planner-advanced-fields .planner-custom { grid-row: 2; grid-column: 1 / -1; }
+.planner-status { margin: 12px 0; font-size: .85rem; }
+.planner-result { padding: 20px 22px 13px; border: 1px solid #d8e3f0; border-radius: 9px; background: #f0f5fb; }
+.planner-result-label { font-size: .95rem; color: #334b67; }
+.planner-result h2 { margin-top: 5px; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+.planner-result .planner-result-summary { margin-top: 10px; font-size: 1rem; line-height: 1.55; }
+.planner-result .planner-result-foot { margin-top: 5px; color: #505d6c; font-size: .86rem; }
+.planner .planner-result-details > summary { font-size: .8rem; padding-bottom: 4px; }
+.planner-result-details p { padding-bottom: 5px; }
+.planner-comparison { margin-top: 15px; padding: 11px 0 13px; }
+.planner .planner-comparison h2 { font-size: 1.13rem; }
+.planner-hour-hint { margin: 3px 0 12px; font-size: .85rem; }
+.planner .planner-days button { min-height: 110px; gap: 3px; padding: 11px 14px; border-right: 0; }
+.planner-day-date, .planner-day-rain { font-size: .83rem; }
+.planner-day-weather { font-size: .9rem; }
+.planner-day-temperature { font-size: 1.06rem; }
+.planner-packing, .planner-evidence { padding-block: 3px; }
+.planner-packing #packingAdvice { padding: 0 0 12px; }
+.planner-packing-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 5px 17px; }
+.planner-packing-list strong { font-size: .94rem; }
+.planner-packing-list small, .planner-packing-note { font-size: .84rem; }
+.planner-alternatives { margin-top: 5px; border-top: 0; padding-top: 0; }
+.planner-alternatives button { display: block; margin: 0; }
+@media (min-width: 800px) {
+  .planner-controls form { grid-template-columns: minmax(166px, 1fr) minmax(0, 3.3fr); gap: 17px; }
+  .planner-options { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .planner-mode { grid-column: span 4; }
+  .planner-duration { grid-column: span 2; }
+  .planner-date-fields { grid-column: span 6; }
+  .planner-advanced { grid-column: 1 / 10; }
+  .planner .planner-submit { grid-column: 10 / -1; grid-row: 2; align-self: start; }
+}
+@media (max-width: 610px) {
+  .planner-width { width: calc(100% - 28px); }
+  .planner-intro { padding: 21px 0 12px; }
+  .planner-controls form { padding: 10px 0; gap: 8px; }
+  .planner-options { gap: 8px; }
+  .planner-advanced > summary { min-height: 38px; }
+  .planner .planner-submit { grid-column: 1 / -1; }
+  .planner-result { padding: 15px 13px 8px; }
+  .planner-result .planner-result-summary { font-size: .94rem; }
+  .planner .planner-days button { min-height: 52px; gap: 5px; padding: 5px 0; }
+  .planner-day-date, .planner-day-rain { font-size: .79rem; }
+  .planner-day-weather { font-size: .82rem; }
+  .planner-day-temperature { font-size: .94rem; }
+}

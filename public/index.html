@@ -6,7 +6,7 @@
   <meta name="description" content="查询全球城市逐小时天气，挑选更合适的连续出行日期。">
   <meta name="theme-color" content="#f7f9fc">
   <title>晴窗 · 天气出行规划</title>
-  <link rel="stylesheet" href="./assets/app.css?v=20261203">
+  <link rel="stylesheet" href="./assets/app.css?v=20261203-r3">
 </head>
 <body class="planner">
   <header class="planner-header">
@@ -20,7 +20,6 @@
     <div class="planner-intro">
       <div>
         <h1>出行天气</h1>
-        <p>按目的地当地时间查询 1–7 天的出行天气。</p>
       </div>
       <div class="planner-local">
         <strong id="localCity">广州</strong>
@@ -29,7 +28,7 @@
     </div>
 
     <section class="planner-card planner-controls" aria-labelledby="controlsTitle">
-      <h2 id="controlsTitle" class="planner-controls-title">查询条件</h2>
+      <h2 id="controlsTitle" class="planner-visually-hidden">查询条件</h2>
       <form id="plannerForm" novalidate>
         <div class="planner-city">
           <label for="cityInput">目的地</label>
@@ -39,7 +38,6 @@
               aria-controls="cityResults" aria-describedby="cityStatus">
             <div id="cityResults" class="planner-search-results" hidden></div>
           </div>
-          <p class="planner-help">按目的地当地时间查询。</p>
           <p id="cityStatus" class="planner-help" role="status"></p>
           <div id="cityShortcuts" class="planner-shortcuts" aria-label="常用及最近使用城市"></div>
         </div>
@@ -65,27 +63,32 @@
             <label><span id="endLabel">查找截止日</span><input id="endDate" type="date" required></label>
             <p id="dateCoverage" class="planner-help"></p>
           </div>
-          <div class="planner-period-field">
-            <label for="tripPeriod">每天出行时段</label>
-            <select id="tripPeriod">
-              <option value="all">全天</option><option value="morning">上午 06:00–12:00</option>
-              <option value="afternoon">下午 12:00–18:00</option><option value="evening">晚上 18:00–24:00</option>
-              <option value="custom">自定义时间</option>
-            </select>
-          </div>
-          <div id="customTime" class="planner-custom" hidden>
-            <label>开始时间<input id="startTime" type="time" value="08:00"></label>
-            <label>结束时间<input id="endTime" type="time" value="18:00"></label>
-            <p id="timeHelp" class="planner-help">按目的地当地时间，每天分析同一时段。</p>
-          </div>
-          <div class="planner-preference">
-            <label for="weekend">周末安排</label>
-            <select id="weekend">
-              <option value="workdays">只选工作日</option>
-              <option value="avoid">优先工作日</option>
-              <option value="any">不限周末</option>
-            </select>
-          </div>
+          <details class="planner-advanced">
+            <summary>更多条件 <small id="advancedSummary">全天 · 只选工作日</small></summary>
+            <div class="planner-advanced-fields">
+              <div class="planner-period-field">
+                <label for="tripPeriod">每天出行时段</label>
+                <select id="tripPeriod">
+                  <option value="all">全天</option><option value="morning">上午 06:00–12:00</option>
+                  <option value="afternoon">下午 12:00–18:00</option><option value="evening">晚上 18:00–24:00</option>
+                  <option value="custom">自定义时间</option>
+                </select>
+              </div>
+              <div id="customTime" class="planner-custom" hidden>
+                <label>开始时间<input id="startTime" type="time" value="08:00"></label>
+                <label>结束时间<input id="endTime" type="time" value="18:00"></label>
+                <p id="timeHelp" class="planner-help">按目的地当地时间，每天分析同一时段。</p>
+              </div>
+              <div class="planner-preference">
+                <label for="weekend">周末安排</label>
+                <select id="weekend">
+                  <option value="workdays">只选工作日</option>
+                  <option value="avoid">优先工作日</option>
+                  <option value="any">不限周末</option>
+                </select>
+              </div>
+            </div>
+          </details>
           <button type="submit" id="queryWeather" class="planner-submit">查询天气</button>
         </div>
       </form>
@@ -99,9 +102,15 @@
         <p class="planner-help planner-hour-hint">点选日期查看逐小时天气</p>
         <div id="resultDays" class="planner-days"></div>
         <div id="hourDetails" class="planner-hour-details" hidden></div>
-        <div id="alternatives" class="planner-alternatives" hidden></div>
+        <details id="alternatives" class="planner-alternatives" hidden>
+          <summary id="alternativesTitle">其他日期</summary>
+          <div id="alternativesBody"></div>
+        </details>
       </section>
-      <section id="packingAdvice" class="planner-card planner-packing" aria-label="最少携带衣物建议"></section>
+      <details class="planner-card planner-packing">
+        <summary>最少携带衣物</summary>
+        <div id="packingAdvice"></div>
+      </details>
       <details id="plannerEvidence" class="planner-card planner-evidence">
         <summary>查看数据依据</summary>
         <div class="planner-evidence-body">

@@ -225,6 +225,8 @@ function updateModeFields() {
   byId('startLabel').textContent = manual ? '出发日期' : '查找起日';
   byId('endLabel').textContent = manual ? '最后一天' : '查找截止日';
   const selected = period();
+  const weekendLabel = {workdays:'只选工作日', avoid:'优先工作日', any:'不限周末'}[weekend.value];
+  byId('advancedSummary').textContent = [selected?.label || '自定义时段', weekendLabel].filter(Boolean).join(' · ');
   byId('customTime').hidden = tripPeriod.value !== 'custom';
   byId('timeHelp').textContent = selected?.overnight || (selected?.until === 0 && selected.from > 0)
     ? '结束时刻在次日，按开始日期归入这一天。'
@@ -409,7 +411,6 @@ function reasonText(window, manual) {
 function renderPackingAdvice(current, opts, context) {
   const panel = byId('packingAdvice');
   panel.replaceChildren();
-  panel.append(element('h2', '最少携带衣物'));
   const advice = recommendPacking(context.daily.data, current.start, opts.length);
   if (!advice.available) {
     const missing = advice.missingDates?.length
@@ -457,19 +458,26 @@ function renderPlan(plan, opts, context) {
   const top = element('div', null, 'planner-result-top');
   const dates = element('div');
   const assessment = manual ? '你选的日期' : {
-    strict: '最推荐日期', loose: '最推荐日期', trend: '当前可参考的日期',
-    unsuitable: '未找到合适日期，以下仅供对比', unavailable: '查询范围内的日期'
+    strict: '推荐出发日期', loose: '可以考虑的日期', trend: '先作备选的日期',
+    unsuitable: '暂不建议出发', unavailable: '预报暂不完整'
   }[current.tier];
   dates.append(element('p', assessment, 'planner-result-label'), element('h2', windowLabel(current)));
   const pill = element('span', TIERS[current.tier], 'planner-pill');
   pill.dataset.tier = current.tier;
   top.append(dates, pill);
-  const foot = element('div', null, 'planner-result-foot');
-  const summary = [context.location.name, opts.length + ' 天', periodLabel(opts.period), current.wk ? '含 ' + current.wk + ' 天周末' : '不含周末'];
-  if (current.score != null) summary.push('天气评分 ' + Math.round(current.score) + ' 分');
-  foot.append(...summary.map(text => element('span', text)));
+  const foot = element('p', context.location.name + '，连续 ' + opts.length + ' 天', 'planner-result-foot');
+  if (opts.period.preset !== 'all') foot.append(document.createTextNode('，' + periodLabel(opts.period)));
   const elapsedNotice = manual && opts.elapsed && current.start < opts.earliest ? '今天的所选时段已结束。' : '';
-  byId('bestWindow').replaceChildren(top, element('p', elapsedNotice + reasonText(current, manual)), foot);
+  const [lead, ...detail] = reasonText(current, manual).split('。').filter(Boolean);
+  const resultPanel = byId('bestWindow');
+  resultPanel.replaceChildren(top, element('p', elapsedNotice + lead + '。', 'planner-result-summary'), foot);
+  if (detail.length || current.score != null) {
+    const breakdown = element('details', null, 'planner-result-details');
+    const notes = detail.length ? detail.join('。') + '。' : '';
+    const score = current.score != null ? '天气评分 ' + Math.round(current.score) + ' 分。' : '';
+    breakdown.append(element('summary', '为什么这么判断'), element('p', notes + score));
+    resultPanel.append(breakdown);
+  }
   renderPackingAdvice(current, opts, context);
 
   const dailyButtons = current.days.map(day => {
@@ -497,16 +505,17 @@ function renderPlan(plan, opts, context) {
   byId('resultDays').replaceChildren(...dailyButtons);
   const alternatives = byId('alternatives');
   const items = plan.alternatives.filter(window => window.tier !== 'unavailable').slice(0, 4);
-  alternatives.replaceChildren();
+  const alternativeBody = byId('alternativesBody');
+  alternativeBody.replaceChildren();
+  byId('alternativesTitle').textContent = manual ? '附近更合适的日期' : '其他日期';
   const showNoAlternatives = manual && ['unsuitable', 'unavailable'].includes(current.tier) && !items.length;
   alternatives.hidden = !items.length && !showNoAlternatives;
   if (showNoAlternatives) {
-    alternatives.append(element('p', '当前预报范围内暂未找到更合适的同长度行程。', 'planner-help'));
+    alternativeBody.append(element('p', '当前预报范围内暂未找到更合适的同长度行程。', 'planner-help'));
   }
   if (items.length) {
-    alternatives.append(element('h3', manual ? '附近更合适的日期' : '其他可对比的日期'));
     for (const window of items) {
-      alternatives.append(button(windowLabel(window) + ' · ' + TIERS[window.tier] + ' · ' + Math.round(window.score) + ' 分', () => {
+      alternativeBody.append(button(windowLabel(window) + ' · ' + TIERS[window.tier] + ' · ' + Math.round(window.score) + ' 分', () => {
         form.elements.mode.value = 'manual';
         startDate.value = window.start;
         endDate.value = window.end;
