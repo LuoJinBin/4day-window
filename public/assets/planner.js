@@ -13,6 +13,8 @@ const tripPeriod = byId('tripPeriod');
 const weekend = byId('weekend');
 const startTime = byId('startTime');
 const endTime = byId('endTime');
+const minTemp = byId('minTemp');
+const maxTemp = byId('maxTemp');
 const submit = byId('queryWeather');
 const status = byId('status');
 const result = byId('plannerResult');
@@ -48,12 +50,16 @@ if (['workdays', 'avoid', 'any'].includes(saved.preference)) weekend.value = sav
 if (['morning', 'afternoon', 'evening', 'custom'].includes(saved.period)) tripPeriod.value = saved.period;
 if (saved.startTime) startTime.value = saved.startTime;
 if (saved.endTime) endTime.value = saved.endTime;
+if (Number.isFinite(saved.minTemp)) minTemp.value = String(saved.minTemp);
+if (Number.isFinite(saved.maxTemp)) maxTemp.value = String(saved.maxTemp);
 if (saved.mode === 'manual') form.elements.mode.value = 'manual';
 
 function savePreferences() {
   writeStorage(localStorage, savedKey, {
     city, recent, days: tripDays.value, preference: weekend.value, period: tripPeriod.value,
-    mode: mode(), startTime: startTime.value, endTime: endTime.value
+    mode: mode(), startTime: startTime.value, endTime: endTime.value,
+    minTemp: Number.isFinite(minTemp.valueAsNumber) ? minTemp.valueAsNumber : null,
+    maxTemp: Number.isFinite(maxTemp.valueAsNumber) ? maxTemp.valueAsNumber : null
   });
 }
 
@@ -78,6 +84,32 @@ function updateStatus(message, kind = '') {
 
 function mode() { return form.elements.mode.value; }
 function period() { return periodOf(tripPeriod.value, startTime.value, endTime.value); }
+function temperatureLimits() {
+  const read = field => {
+    if (field.validity.badInput) throw new Error('气温请填数字。');
+    if (!field.value.trim()) return null;
+    const value = field.valueAsNumber;
+    if (!Number.isFinite(value) || value < -80 || value > 65) throw new Error('气温请填 −80 至 65℃ 之间的数字。');
+    return value;
+  };
+  const low = read(minTemp);
+  const high = read(maxTemp);
+  if (low != null && high != null && low > high) throw new Error('最低气温不能高于最高气温。');
+  return { minTemp: low, maxTemp: high };
+}
+function temperatureLabel({ minTemp, maxTemp }) {
+  if (minTemp == null && maxTemp == null) return '';
+  if (minTemp === maxTemp) return minTemp + '℃';
+  if (minTemp == null) return '不高于 ' + maxTemp + '℃';
+  if (maxTemp == null) return '不低于 ' + minTemp + '℃';
+  return minTemp + '–' + maxTemp + '℃';
+}
+function updateTemperatureHeader() {
+  const target = byId('temperatureHeader');
+  try { target.textContent = temperatureLabel(temperatureLimits()); }
+  catch { target.textContent = '气温条件待修正'; }
+  target.hidden = !target.textContent;
+}
 function shortDate(iso) { return Number(iso.slice(5, 7)) + '月' + Number(iso.slice(8)) + '日'; }
 function dateLabel(iso) { return shortDate(iso) + ' ' + weekdays[weekday(iso)]; }
 function windowLabel({ start, end }) { return shortDate(start) + (start === end ? '' : '–' + shortDate(end)); }
@@ -227,6 +259,7 @@ function updateModeFields() {
   const selected = period();
   const weekendLabel = {workdays:'只选工作日', avoid:'优先工作日', any:'不限周末'}[weekend.value];
   byId('advancedSummary').textContent = [selected?.label || '自定义时段', weekendLabel].filter(Boolean).join(' · ');
+  updateTemperatureHeader();
   byId('customTime').hidden = tripPeriod.value !== 'custom';
   byId('timeHelp').textContent = selected?.overnight || (selected?.until === 0 && selected.from > 0)
     ? '结束时刻在次日，按开始日期归入这一天。'
@@ -332,6 +365,7 @@ async function runQuery() {
   updateStatus('正在读取 ' + location.name + ' 的当地预报…', 'loading');
   submit.disabled = true;
   try {
+    const limits = temperatureLimits();
     if (!coverage || coverage.today !== today || coverage.daily.stale || Date.now() - coverage.fetched > 5 * 60_000) {
       const daily = await forecast('daily', location, today, null, signal);
       if (signal.aborted) return;
@@ -340,7 +374,7 @@ async function runQuery() {
       coverage = { daily, today, first: dates[0], last: dates[dates.length - 1], fetched: Date.now() };
       updateCalendar(coverage.first, coverage.last);
     }
-    const opts = planOptions(coverage.first, coverage.last);
+    const opts = { ...planOptions(coverage.first, coverage.last), ...limits };
     if (opts.period.preset !== 'all') {
       const lastSlot = selectedHours(today, opts.period, location.timezone).at(-1);
       opts.elapsed = lastSlot && lastSlot.endStamp <= Date.now();
@@ -368,7 +402,10 @@ async function runQuery() {
     }
     if (signal.aborted) return;
     const plan = evaluatePlan({ ...opts, days }, scoring);
-    if (!plan.current) throw new Error('所选日期范围没有足够的连续天数。');
+    if (!plan.current) {
+      if (plan.temperatureExcluded) throw new Error('没有连续 ' + opts.length + ' 天符合气温条件（' + temperatureLabel(opts) + '）。请放宽气温范围或缩短行程。');
+      throw new Error('所选日期范围没有足够的连续天数。');
+    }
     renderPlan(plan, opts, { daily, hourly, indexed, days, location, signal });
     const payload = hourly || daily;
     const updated = localParts(Date.parse(payload.updatedAt), location.timezone);
@@ -452,32 +489,64 @@ function renderPackingAdvice(current, opts, context) {
   }
 }
 
+function weatherGlyph(day) {
+  const icons = {
+    clear: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19',
+    cloud: 'M6 17h11a3.7 3.7 0 1 0-.4-7.4 5.1 5.1 0 0 0-9.8 1.5A3 3 0 1 0 6 17Z',
+    rain: 'M6 14h11a3.6 3.6 0 1 0-.4-7.1 5 5 0 0 0-9.7 1.5A2.9 2.9 0 1 0 6 14Zm2 3-1.5 3m6-3-1.5 3m6-3-1.5 3',
+    unknown: 'M6 12h12'
+  };
+  const key = !day.n ? 'unknown' : day.rainy || day.severe ? 'rain' : day.modal === '晴' ? 'clear' : 'cloud';
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('class','planner-weather-icon');
+  svg.dataset.sky = key;
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d',icons[key]);
+  svg.append(path);
+  return svg;
+}
+
 function renderPlan(plan, opts, context) {
   const current = plan.current;
   const manual = opts.mode === 'manual';
-  const top = element('div', null, 'planner-result-top');
-  const dates = element('div');
-  const assessment = manual ? '你选的日期' : {
-    strict: '推荐出发日期', loose: '可以考虑的日期', trend: '先作备选的日期',
-    unsuitable: '暂不建议出发', unavailable: '预报暂不完整'
+  const assessment = manual ? TIERS[current.tier] : {
+    strict: '适合出发', loose: '可以考虑出发', trend: '先作备选',
+    unsuitable: '建议等晴', unavailable: '预报还不够'
   }[current.tier];
-  dates.append(element('p', assessment, 'planner-result-label'), element('h2', windowLabel(current)));
-  const pill = element('span', TIERS[current.tier], 'planner-pill');
-  pill.dataset.tier = current.tier;
-  top.append(dates, pill);
-  const foot = element('p', context.location.name + '，连续 ' + opts.length + ' 天', 'planner-result-foot');
-  if (opts.period.preset !== 'all') foot.append(document.createTextNode('，' + periodLabel(opts.period)));
+  const verdict = element('h2', assessment);
+  verdict.dataset.tier = current.tier;
+  const range = element('p', windowLabel(current), 'planner-window-dates');
+  if (!manual && ['unsuitable', 'unavailable'].includes(current.tier)) range.append(element('small', '仅供对比'));
   const elapsedNotice = manual && opts.elapsed && current.start < opts.earliest ? '今天的所选时段已结束。' : '';
   const [lead, ...detail] = reasonText(current, manual).split('。').filter(Boolean);
-  const resultPanel = byId('bestWindow');
-  resultPanel.replaceChildren(top, element('p', elapsedNotice + lead + '。', 'planner-result-summary'), foot);
+  const verdictBox = element('div', null, 'planner-verdict');
+  verdictBox.append(verdict, range, element('p', elapsedNotice + lead + '。', 'planner-result-summary'));
+  if (opts.period.preset !== 'all') verdictBox.append(element('p', periodLabel(opts.period), 'planner-period-note'));
   if (detail.length || current.score != null) {
     const breakdown = element('details', null, 'planner-result-details');
     const notes = detail.length ? detail.join('。') + '。' : '';
     const score = current.score != null ? '天气评分 ' + Math.round(current.score) + ' 分。' : '';
-    breakdown.append(element('summary', '为什么这么判断'), element('p', notes + score));
-    resultPanel.append(breakdown);
+    breakdown.append(element('summary', '判断依据'), element('p', notes + score));
+    verdictBox.append(breakdown);
   }
+  const temperatureFilter = temperatureLabel(opts);
+  if (temperatureFilter) {
+    const constraint = element('div', null, 'planner-temp-status');
+    const misses = plan.temperatureMismatches || [];
+    constraint.dataset.match = misses.length ? 'no' : 'yes';
+    constraint.append(element('strong', misses.length ? '气温不符合设定' : '符合气温设定'));
+    constraint.append(element('span', temperatureFilter));
+    if (misses.length) {
+      const days = misses.map(day => shortDate(day.date) + '：' + (day.missing ? '预报不足' :
+        [day.below ? '最低 ' + day.low + '℃' : '', day.above ? '最高 ' + day.high + '℃' : ''].filter(Boolean).join('、')));
+      constraint.append(element('p', days.join('；')));
+    }
+    verdictBox.append(constraint);
+  }
+  byId('bestWindow').replaceChildren(verdictBox);
   renderPackingAdvice(current, opts, context);
 
   const dailyButtons = current.days.map(day => {
@@ -490,18 +559,19 @@ function renderPlan(plan, opts, context) {
     const weather = element('span', conditions, 'planner-day-weather');
     const temp = element('strong', day.n ? temperature(day.lo, day.hi) : '—', 'planner-day-temperature');
     const chance = Number.isFinite(day.popMax) && day.n ? Math.max(0, Math.min(100, day.popMax)) : null;
-    const rain = element('span', '降雨 ' + percentage(chance), 'planner-day-rain');
+    const rain = element('span', percentage(chance), 'planner-day-rain');
+    rain.setAttribute('aria-label', chance == null ? '降雨概率未知' : '降雨概率 ' + Math.round(chance) + '%');
+    const track = element('span', null, 'planner-rain-column');
+    track.setAttribute('aria-hidden','true');
     if (chance != null) {
-      const meter = element('meter', percentage(chance), 'planner-rain-meter');
-      meter.min = 0;
-      meter.max = 100;
-      meter.value = chance;
-      meter.setAttribute('aria-label', '最高降雨概率');
-      rain.append(meter);
+      const fill = element('span', null, 'planner-rain-column-fill');
+      fill.style.height = chance + '%';
+      track.append(fill);
     }
-    control.append(date, weather, temp, rain);
+    control.append(date, weatherGlyph(day), weather, temp, track, rain);
     return control;
   });
+  byId('resultDays').style.setProperty('--planner-day-count', current.days.length);
   byId('resultDays').replaceChildren(...dailyButtons);
   const alternatives = byId('alternatives');
   const items = plan.alternatives.filter(window => window.tier !== 'unavailable').slice(0, 4);

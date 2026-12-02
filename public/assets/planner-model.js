@@ -259,7 +259,23 @@ export function rankWindows(windows, preference, scoring) {
   return ranked;
 }
 
-export function evaluatePlan({ days, start, end, length, mode, preference, coverageStart, coverageEnd, earliest }, scoring) {
+function temperatureMismatches(window, minTemp, maxTemp) {
+  const checkLow = Number.isFinite(minTemp);
+  const checkHigh = Number.isFinite(maxTemp);
+  if (!checkLow && !checkHigh) return [];
+  return window.days.flatMap(day => {
+    const low = day.n > 0 && Number.isFinite(day.lo) ? day.lo : null;
+    const high = day.n > 0 && Number.isFinite(day.hi) ? day.hi : null;
+    const below = checkLow && low !== null && low < minTemp;
+    const above = checkHigh && high !== null && high > maxTemp;
+    const missing = (checkLow && low === null) || (checkHigh && high === null);
+    return below || above || missing ? [{ date: day.date, low, high, below, above, missing }] : [];
+  });
+}
+
+export function evaluatePlan({
+  days, start, end, length, mode, preference, coverageStart, coverageEnd, earliest, minTemp, maxTemp
+}, scoring) {
   const candidates = [];
   const first = mode === 'manual' ? coverageStart : start;
   const to = mode === 'manual' ? coverageEnd : end;
@@ -272,13 +288,25 @@ export function evaluatePlan({ days, start, end, length, mode, preference, cover
   const eligibleCandidates = preference === 'workdays'
     ? candidates.filter(window => window.wk === 0)
     : candidates;
-  const windows = rankWindows(eligibleCandidates, preference, scoring);
-  if (mode === 'auto') return { current: windows[0] || null, alternatives: windows.slice(1) };
+  const temperatureActive = Number.isFinite(minTemp) || Number.isFinite(maxTemp);
+  const matching = temperatureActive
+    ? eligibleCandidates.filter(window => !temperatureMismatches(window, minTemp, maxTemp).length)
+    : eligibleCandidates;
+  const windows = rankWindows(matching, preference, scoring);
+  if (mode === 'auto') return {
+    current: windows[0] || null,
+    alternatives: windows.slice(1),
+    temperatureExcluded: temperatureActive && eligibleCandidates.length > 0 && matching.length === 0
+  };
   const chosen = makeWindow(start, length, days);
   const tiers = Object.keys(TIERS);
   const nearby = windows.filter(window => window.start !== start && window.tier !== 'unavailable' &&
     (tiers.indexOf(window.tier) < tiers.indexOf(chosen.tier) ||
       (window.tier === chosen.tier && window.score >= chosen.score + 5)));
   nearby.sort((a, b) => Math.abs(dateDistance(start, a.start)) - Math.abs(dateDistance(start, b.start)));
-  return { current: chosen, alternatives: nearby };
+  return {
+    current: chosen,
+    alternatives: nearby,
+    temperatureMismatches: temperatureMismatches(chosen, minTemp, maxTemp)
+  };
 }

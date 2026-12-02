@@ -559,3 +559,93 @@ footer b{color:var(--ink2)}
   .planner-day-weather { font-size: .82rem; }
   .planner-day-temperature { font-size: .94rem; }
 }
+
+/* The itinerary and its forecast form one spread; keep the controls off the canvas. */
+.planner-fieldsite {
+  --planner-ink:#17342d; --planner-muted:#48625a; --planner-blue:#235b4f;
+  --planner-blue-soft:#e1ebe3; --planner-line:#c9dbd0; --planner-paper:#f6f6ee;
+  --planner-input:#fdfcf8; color-scheme:light;
+}
+.planner-fieldsite ::selection { background:#d7eacf; color:#142f26; }
+.planner-fieldsite .planner-width { width:min(calc(100% - 64px),990px); }
+.planner-fieldsite .planner-header { border:0; }
+.planner-fieldsite .planner-header .planner-width { min-height:67px; border-bottom:1px solid var(--planner-line); }
+.planner-fieldsite .planner-header .planner-width > span { margin-left:auto; font-size:.83rem; }
+.planner-fieldsite .planner-brand { display:inline-flex; align-items:center; gap:8px; font-size:1.15rem; letter-spacing:.07em; }
+.planner-fieldsite .planner-brand svg { width:22px;height:22px;color:#2d6f58; }
+.planner-fieldsite .planner-brand::after { display:none; }
+.planner-discovery { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:13px; padding:31px 0 13px; }
+.planner-fieldsite .planner-intro { display:block;padding:0; }
+.planner-fieldsite .planner-intro h1 { font-size:clamp(2.55rem,5.3vw,4.4rem);letter-spacing:-.037em;line-height:1.03; }
+.planner-fieldsite .planner-intro p { margin:7px 0 0;font-size:.9rem; }
+.planner-fieldsite .planner-trip-editor { border:0; }
+.planner-fieldsite .planner-trip-editor[open] { flex:1 0 100%; border-block:1px solid var(--planner-line); }
+.planner-fieldsite .planner-trip-editor > summary { cursor:pointer;width:max-content;max-width:100%;border:1px solid #8ba99a;border-radius:5px;padding:10px 12px;color:#204b3c;background:#fffef8;font-weight:680;font-size:.9rem; }
+.planner-fieldsite .planner-trip-editor[open] > summary { margin-top:10px; }
+.planner-fieldsite .planner-trip-editor > summary small { margin-left:5px;color:#416258;font-weight:520; }
+.planner-fieldsite .planner-trip-editor .planner-segments { padding:3px; gap:3px;border-color:#9daf9f; }
+.planner-fieldsite .planner-segments label+label { border:0; }.planner-fieldsite .planner-segments span { border-radius:3px; }
+.planner-fieldsite .planner-submit { background:#24584b;border-color:#24584b; }
+.planner-fieldsite .planner-submit:hover { background:#193f36;border-color:#193f36; }
+.planner-temperature { grid-column:1 / -1; min-width:0;margin:0;padding:9px 0 2px;border:0;border-top:1px solid var(--planner-line); }
+.planner-temperature legend { padding-right:8px;font-weight:680;color:var(--planner-ink); }
+.planner-temperature-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.planner-fieldsite .planner-status { margin:2px 0 12px; font-size:.84rem; }
+.planner-fieldsite .planner-status[data-kind=error] { padding:10px 12px;border:1px solid #d4aea1;border-radius:6px;color:#763522;background:#fff3ed; }
+.planner-fieldsite #plannerResult { display:grid;grid-template-columns:minmax(230px,.83fr) minmax(0,1.65fr);align-items:start;column-gap:0;background:#fffef8;border:1px solid #c4d7ca;border-radius:12px; }
+.planner-fieldsite #plannerResult > :is(.planner-packing,.planner-evidence) { grid-column:1 / -1;margin:0 25px; }
+.planner-fieldsite #plannerResult > .planner-evidence { border-bottom:0; }
+.planner-fieldsite .planner-result { border:0;min-width:0;margin:0;padding:25px 23px 16px;background:transparent;border-radius:0; }
+.planner-fieldsite .planner-result h2 { margin:0;font-size:clamp(1.95rem,4.15vw,3.2rem);letter-spacing:-.037em;line-height:1.13;text-wrap:balance; }
+.planner-fieldsite .planner-result h2[data-tier=unsuitable] { color:#864b28; }
+.planner-fieldsite .planner-result .planner-window-dates { margin-top:10px;font-size:1.15rem;font-weight:730;font-variant-numeric:tabular-nums; }
+.planner-window-dates small { margin-left:.6em;color:var(--planner-muted);font-size:.77rem;font-weight:530; }
+.planner-fieldsite .planner-result .planner-result-summary { margin-top:11px;max-width:26ch;font-size:.95rem; }
+.planner-fieldsite .planner-result .planner-period-note { color:var(--planner-muted);font-size:.86rem; }
+.planner-fieldsite .planner-result-details > summary { padding-bottom:2px; }
+.planner-temp-status { margin-top:11px;padding-top:8px;border-top:1px solid var(--planner-line);font-size:.85rem;display:flex;gap:4px 9px;flex-wrap:wrap;align-items:baseline; }
+.planner-temp-status strong { color:#215c4a; }.planner-temp-status span { color:var(--planner-muted); }
+.planner-temp-status[data-match=no] strong { color:#89462d; }
+.planner-fieldsite .planner-result .planner-temp-status p { margin:0;color:#634331;flex-basis:100%;font-size:.82rem; }
+.planner-fieldsite .planner-comparison { margin:0;padding:23px 21px 11px 19px;min-width:0;border-bottom:0;border-left:1px solid #d4e0d6; }
+.planner-compare-head { display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px; }
+.planner-fieldsite .planner-comparison h2 { font-size:1.18rem; }
+.planner-fieldsite .planner-hour-hint { margin:0;color:var(--planner-muted);font-size:.78rem; }
+.planner-rain-key { display:flex;gap:6px;align-items:center;color:#345e53;font-size:.81rem;margin:9px 0 2px; }
+.planner-rain-key span { display:block;width:8px;height:8px;border-radius:1px;background:#5b977e; }
+.planner-fieldsite .planner-days { display:grid;grid-template-columns:repeat(var(--planner-day-count,4),minmax(64px,1fr));overflow-x:auto;border:0;background:#ebf2e9;scrollbar-color:#9fbba9 #edf2e8; }
+.planner-fieldsite .planner-days button {
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;align-content:start;gap:2px;
+  width:auto;min-width:0;min-height:0;padding:9px 3px 10px;border:0;border-radius:0;position:relative;text-align:center;
+}
+.planner-fieldsite .planner-days button + button { border-left:1px solid #d0dfd2; }
+.planner-fieldsite .planner-day-date,.planner-fieldsite .planner-day-weather,.planner-fieldsite .planner-day-temperature,.planner-fieldsite .planner-day-rain { grid-column:auto; }
+.planner-fieldsite .planner-day-date { font-size:.81rem;font-weight:620;white-space:nowrap; }
+.planner-fieldsite .planner-day-date small { margin-left:0;display:block;font-size:.7rem; }
+.planner-weather-icon { display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;color:#355f53;margin-top:5px; }
+.planner-weather-icon[data-sky=clear] { color:#8c5611; }.planner-weather-icon[data-sky=rain] { color:#246650; }
+.planner-fieldsite .planner-day-weather { font-size:.8rem;font-weight:550; }
+.planner-fieldsite .planner-day-temperature { font-size:.85rem;letter-spacing:0;color:#284c40;margin-top:2px; }
+.planner-rain-column { width:14px;height:48px;margin-top:5px;margin-bottom:2px;background:#d0e1d4;display:flex;align-items:flex-end; }
+.planner-rain-column-fill { display:block;width:100%;background:#548b74; }
+.planner-fieldsite .planner-day-rain { color:#235a4b;font-size:.87rem;font-weight:700;margin:0; }
+.planner-fieldsite .planner-days button:is(:hover,[aria-expanded=true]) { background:#ddece1; }
+.planner-fieldsite #alternatives { padding-bottom:4px; }
+.planner-fieldsite .planner-packing { border-top:1px solid var(--planner-line); }
+@media(max-width:700px) {
+  .planner-fieldsite .planner-width { width:calc(100% - 30px); }
+  .planner-fieldsite .planner-header .planner-width { min-height:53px; }
+  .planner-discovery { padding-top:19px;gap:8px; }
+  .planner-fieldsite .planner-trip-editor > summary { font-size:.82rem;padding:8px; max-width:100%; }
+  .planner-fieldsite .planner-intro h1 { font-size:clamp(2rem,9.4vw,2.8rem); }
+  .planner-fieldsite .planner-intro p { font-size:.8rem;margin-top:4px; }
+  .planner-fieldsite #plannerResult { grid-template-columns:minmax(0,1fr); }
+  .planner-fieldsite .planner-result { padding:16px 14px 5px; }
+  .planner-fieldsite .planner-result h2 { font-size:2rem; }
+  .planner-fieldsite .planner-result .planner-window-dates { margin-top:6px; }
+  .planner-fieldsite .planner-result .planner-result-summary { margin-top:7px;max-width:none;font-size:.91rem; }
+  .planner-fieldsite .planner-comparison { margin:0;padding:8px 12px 6px;border-left:0; }
+  .planner-fieldsite .planner-hour-hint { font-size:.70rem; }
+  .planner-fieldsite .planner-days button { padding:7px 2px 8px; }
+  .planner-fieldsite #plannerResult > :is(.planner-packing,.planner-evidence) { margin:0 14px; }
+}
