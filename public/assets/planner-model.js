@@ -267,9 +267,12 @@ export function evaluatePlan({ days, start, end, length, mode, preference, cover
   for (let date = from; addDays(date, length - 1) <= to; date = addDays(date, 1)) {
     candidates.push(makeWindow(date, length, days));
   }
-  // Auto recommendations and alternatives are weekday-only. A manually chosen window remains unchanged.
-  const weekdayCandidates = candidates.filter(window => window.wk === 0);
-  const windows = rankWindows(weekdayCandidates, preference, scoring);
+  // "workdays" excludes weekends; "avoid" ranks weekdays first but keeps weekends available;
+  // "any" compares every date without a weekend preference. Manual dates remain unchanged.
+  const eligibleCandidates = preference === 'workdays'
+    ? candidates.filter(window => window.wk === 0)
+    : candidates;
+  const windows = rankWindows(eligibleCandidates, preference, scoring);
   if (mode === 'auto') return { current: windows[0] || null, alternatives: windows.slice(1) };
   const chosen = makeWindow(start, length, days);
   const tiers = Object.keys(TIERS);

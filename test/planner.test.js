@@ -223,7 +223,7 @@ test('1、2、4、7 天窗口，指定日期不会被天气更好的日期自动
   }
 });
 
-test('自动查找跳过已结束时段和周末，手动查找保留原日期', () => {
+test('自动查找跳过已结束时段，并按工作日偏好处理周末', () => {
   const start = '2026-11-27';
   const end = '2026-11-30';
   const dates = [start, '2026-11-28', '2026-11-29', end];
@@ -232,7 +232,9 @@ test('自动查找跳过已结束时段和周末，手动查找保留原日期',
   }]));
   const options = { days, start, end, length: 1, preference: 'any', coverageStart: start,
     coverageEnd: end, earliest: '2026-11-28' };
-  assert.equal(evaluatePlan({ ...options, mode: 'auto' }, scoring).current.start, end);
+  assert.equal(evaluatePlan({ ...options, mode: 'auto', preference: 'any' }, scoring).current.start, '2026-11-28');
+  assert.equal(evaluatePlan({ ...options, mode: 'auto', preference: 'avoid' }, scoring).current.start, end);
+  assert.equal(evaluatePlan({ ...options, mode: 'auto', preference: 'workdays' }, scoring).current.start, end);
   assert.equal(evaluatePlan({ ...options, mode: 'manual' }, scoring).current.start, start);
   assert.equal(evaluatePlan({ ...options, end: start, mode: 'auto' }, scoring).current, null);
 });

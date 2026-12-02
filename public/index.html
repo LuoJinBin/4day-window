@@ -20,7 +20,7 @@
     <div class="planner-intro">
       <div>
         <h1>挑个好天气出发</h1>
-        <p>查指定日期，或找一段天气合适的日子。</p>
+        <p>搜索国内外城市，选择日期范围、出行天数和每天的活动时段。</p>
       </div>
       <div class="planner-local">
         <strong id="localCity">广州</strong>
@@ -38,6 +38,7 @@
               aria-controls="cityResults" aria-describedby="cityStatus">
             <div id="cityResults" class="planner-search-results" hidden></div>
           </div>
+          <p class="planner-help">支持国内外城市；选择后按目的地当地日期和时区查询。</p>
           <p id="cityStatus" class="planner-help" role="status"></p>
           <div id="cityShortcuts" class="planner-shortcuts" aria-label="常用及最近使用城市"></div>
         </div>
@@ -79,7 +80,9 @@
           <div class="planner-preference">
             <label for="weekend">周末安排</label>
             <select id="weekend">
-              <option value="workdays">自动推荐只选工作日（不含周六日）</option>
+              <option value="workdays">只推荐完整工作日行程</option>
+              <option value="avoid">工作日优先，周末也可以</option>
+              <option value="any">周末也可以，不作偏好</option>
             </select>
           </div>
           <button type="submit" id="queryWeather" class="planner-submit">查询天气</button>
@@ -111,11 +114,12 @@
     </section>
   </main>
 
-  <script>window.GZ_API_BASE = '/api/forecast';</script>
-  <script src="./assets/snapshot-data.js"></script>
+  <script>
+    window.GZ_API_BASE = '/api/forecast';
+    window.GZ_GEOCODING_API_BASE = '/api/geocoding';
+  </script>
   <script src="./assets/app-core.js"></script>
   <script src="./assets/app-charts.js"></script>
-  <script src="./assets/app-runtime.js"></script>
   <script type="module" src="./assets/planner.js"></script>
 </body>
 </html>

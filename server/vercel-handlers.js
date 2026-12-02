@@ -1,4 +1,18 @@
+const CORS_ORIGINS = new Set(['https://luojinbin.github.io']);
+
+function applyCors(req, res) {
+  const origin = req.headers && req.headers.origin;
+  res.setHeader('vary', 'Origin');
+  if (typeof origin === 'string' && CORS_ORIGINS.has(origin)) {
+    res.setHeader('access-control-allow-origin', origin);
+    res.setHeader('access-control-allow-methods', 'GET, HEAD, OPTIONS');
+    res.setHeader('access-control-allow-headers', 'Accept');
+    res.setHeader('access-control-max-age', '600');
+  }
+}
+
 function sendJson(req, res, status, payload) {
+  applyCors(req, res);
   const body = JSON.stringify(payload);
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
@@ -11,8 +25,15 @@ function sendJson(req, res, status, payload) {
 }
 
 function methodAllowed(req, res) {
+  if (req.method === 'OPTIONS') {
+    applyCors(req, res);
+    res.statusCode = 204;
+    res.setHeader('allow', 'GET, HEAD, OPTIONS');
+    res.end();
+    return false;
+  }
   if (req.method === 'GET' || req.method === 'HEAD') return true;
-  res.setHeader('allow', 'GET, HEAD');
+  res.setHeader('allow', 'GET, HEAD, OPTIONS');
   sendJson(req, res, 405, { error: 'method not allowed' });
   return false;
 }

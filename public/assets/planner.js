@@ -136,7 +136,8 @@ async function getJson(url, signal) {
 
 async function searchCities(term, controller) {
   try {
-    const { cities, stale } = await getJson('/api/geocoding?' + new URLSearchParams({ q: term }), controller.signal);
+    const geocodingApi = window.GZ_GEOCODING_API_BASE || '/api/geocoding';
+    const { cities, stale } = await getJson(geocodingApi + '?' + new URLSearchParams({ q: term }), controller.signal);
     if (controller.signal.aborted) return;
     const choices = cities.filter(validCity);
     cityResults.replaceChildren(...choices.map(item => {
@@ -198,7 +199,7 @@ function resetCalendar() {
   const provisional = addDays(today, 15);
   byId('localCity').textContent = city.name;
   byId('localDate').textContent = '当地 ' + dateLabel(today);
-  byId('dateCoverage').textContent = '日期和时段均使用 ' + city.name + ' 当地时间。';
+  byId('dateCoverage').textContent = '按 ' + city.name + ' 当地时间；可在未来 16 天内查找。';
   for (const field of [startDate, endDate]) {
     field.min = today;
     field.max = provisional;
@@ -279,7 +280,8 @@ async function forecast(kind, location, start, end, signal) {
   const now = Date.now();
   if (record && !record.payload.stale && now - record.saved < 5 * 60_000) return record.payload;
   try {
-    const payload = await getJson(window.GZ_API_BASE + '?' + key, signal);
+    const forecastApi = window.GZ_API_BASE || '/api/forecast';
+    const payload = await getJson(forecastApi + '?' + key, signal);
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     const correctEnd = end ? payload.end === end : validDate(payload.end) && payload.end >= start && payload.end <= addDays(start, 15);
     if (payload.latitude !== latitude || payload.longitude !== longitude || payload.timezone !== timezone ||

@@ -5,38 +5,28 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const OUTPUT = path.join(ROOT, 'dist-pages');
-
-// 只发布广州页面运行所需的前端文件，不复制 Node 服务、API、密钥或研究数据。
+const API_ORIGIN = 'https://guangzhou-4day-window.vercel.app';
 const ASSETS = [
   'app.css',
-  'snapshot-data.js',
   'app-core.js',
-  'app-backtest.js',
   'app-charts.js',
+  'planner-calendar.js',
+  'planner-model.js',
+  'planner.js',
+  // Keep the original Guangzhou-only view available at /guangzhou.html.
+  'snapshot-data.js',
+  'app-backtest.js',
   'app-runtime.js'
 ];
 const OPTIONAL_ASSETS = ['live-forecast.json'];
 
-async function build() {
-  let html = await fs.readFile(path.join(PUBLIC, 'guangzhou.html'), 'utf8');
-  const apiSetting = "window.GZ_API_BASE = '/api/forecast';";
-  const count = html.split(apiSetting).length - 1;
-  if (count !== 1) {
-    throw new Error('广州页面的服务端 API 地址应恰好出现一次，当前为 ' + count);
-  }
+function replaceExactlyOnce(source, oldText, newText, label) {
+  const count = source.split(oldText).length - 1;
+  if (count !== 1) throw new Error(label + ' 应恰好出现一次，当前为 ' + count);
+  return source.replace(oldText, newText);
+}
 
-  // GitHub Pages 没有 Node API；留空后，现有前端会直接请求 Open-Meteo。
-  html = html.replace(apiSetting, "window.GZ_API_BASE = '';");
-
-  // 去掉原先使用的第三方字体 CDN，页面改用系统字体回退，减少外部依赖。
-  const externalFonts = '<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">\n';
-  html = html.replace(externalFonts, '');
-
-  await fs.rm(OUTPUT, { recursive: true, force: true });
-  await fs.mkdir(path.join(OUTPUT, 'assets'), { recursive: true });
-  await fs.writeFile(path.join(OUTPUT, 'index.html'), html, 'utf8');
-  await fs.writeFile(path.join(OUTPUT, '.nojekyll'), '', 'utf8');
-
+async function copyAssets() {
   for (const name of ASSETS) {
     const source = path.join(PUBLIC, 'assets', name);
     const target = path.join(OUTPUT, 'assets', name);
@@ -55,44 +45,70 @@ async function build() {
       await fs.copyFile(source, path.join(OUTPUT, 'assets', name));
     } catch (error) {
       if (error.code === 'ENOENT') {
-        console.warn('未找到可选资源 ' + name + '；当前构建不包含自动同步预报');
+        console.warn('未找到可选资源 ' + name + '；全球城市规划不受影响');
       } else {
         throw error;
       }
     }
   }
+}
+
+async function build() {
+  const origin = new URL(API_ORIGIN);
+  if (origin.protocol !== 'https:' || !origin.hostname.endsWith('.vercel.app')) {
+    throw new Error('API_ORIGIN 必须指向 HTTPS Vercel 域名');
+  }
+
+  await fs.rm(OUTPUT, { recursive: true, force: true });
+  await fs.mkdir(path.join(OUTPUT, 'assets'), { recursive: true });
+
+  let plannerHtml = await fs.readFile(path.join(PUBLIC, 'index.html'), 'utf8');
+  const apiSetting = `<script>
+    window.GZ_API_BASE = '/api/forecast';
+    window.GZ_GEOCODING_API_BASE = '/api/geocoding';
+  </script>`;
+  const configuredApi = `<script>
+    window.GZ_API_BASE = ${JSON.stringify(origin.origin + '/api/forecast')};
+    window.GZ_GEOCODING_API_BASE = ${JSON.stringify(origin.origin + '/api/geocoding')};
+  </script>`;
+  plannerHtml = replaceExactlyOnce(plannerHtml, apiSetting, configuredApi, '规划页面 API 配置');
+  await fs.writeFile(path.join(OUTPUT, 'index.html'), plannerHtml, 'utf8');
+
+  let legacyHtml = await fs.readFile(path.join(PUBLIC, 'guangzhou.html'), 'utf8');
+  legacyHtml = replaceExactlyOnce(legacyHtml, "window.GZ_API_BASE = '/api/forecast';",
+    "window.GZ_API_BASE = '';", '广州旧版页面 API 配置');
+  const externalFonts = '<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">\\n';
+  legacyHtml = legacyHtml.replace(externalFonts, '');
+  await fs.writeFile(path.join(OUTPUT, 'guangzhou.html'), legacyHtml, 'utf8');
+  await fs.writeFile(path.join(OUTPUT, '.nojekyll'), '', 'utf8');
+
+  await copyAssets();
 
   const publishedHtml = await fs.readFile(path.join(OUTPUT, 'index.html'), 'utf8');
-  if (!publishedHtml.includes('id="sPacking"')) {
-    throw new Error('GitHub Pages 首页缺少最少携带衣物区域');
+  for (const marker of [
+    'id="cityInput"', 'id="startDate"', 'id="endDate"', 'id="tripDays"',
+    'id="tripPeriod"', 'value="workdays"', 'value="avoid"', 'value="any"',
+    origin.origin + '/api/forecast', origin.origin + '/api/geocoding'
+  ]) {
+    if (!publishedHtml.includes(marker)) throw new Error('全球城市规划首页缺少必要内容：' + marker);
   }
-  if (publishedHtml.includes('/api/forecast') || publishedHtml.includes('/api/geocoding')) {
-    throw new Error('静态网站仍引用不可用的服务端 API');
+  const plannerScript = await fs.readFile(path.join(OUTPUT, 'assets', 'planner.js'), 'utf8');
+  const plannerModel = await fs.readFile(path.join(OUTPUT, 'assets', 'planner-model.js'), 'utf8');
+  if (!plannerScript.includes('GZ_GEOCODING_API_BASE') ||
+      !plannerModel.includes("preference === 'workdays'")) {
+    throw new Error('全球城市搜索或周末偏好逻辑未进入发布包');
   }
-  if (publishedHtml.includes('miaoda.feishu.cn')) {
-    throw new Error('静态网站仍依赖原第三方字体 CDN');
+  const legacy = await fs.readFile(path.join(OUTPUT, 'guangzhou.html'), 'utf8');
+  if (!legacy.includes('id="sPacking"') || legacy.includes("window.GZ_API_BASE = '/api/forecast'")) {
+    throw new Error('广州旧版页面未正确保留');
   }
-  for (const name of ASSETS) {
-    await fs.access(path.join(OUTPUT, 'assets', name));
-  }
-  const publishedCore = await fs.readFile(path.join(OUTPUT, 'assets', 'app-core.js'), 'utf8');
-  const publishedRuntime = await fs.readFile(path.join(OUTPUT, 'assets', 'app-runtime.js'), 'utf8');
-  if (!publishedCore.includes('function recommendPacking(') ||
-    !publishedCore.includes('睡衣裤') ||
-    !publishedCore.includes('默认住宿有洗衣机')) {
-    throw new Error('GitHub Pages 首页缺少洗衣轮换或睡衣推荐逻辑');
-  }
-  if (!publishedCore.includes('view.stale===true') ||
-    !publishedRuntime.includes('function upcomingView(') ||
-    !publishedRuntime.includes('filter(d=>Number.isFinite(d.lead)&&d.lead>=0)')) {
-    throw new Error('GitHub Pages 首页缺少过期数据拦截或未来日期筛选');
-  }
+  for (const name of ASSETS) await fs.access(path.join(OUTPUT, 'assets', name));
 
   const entries = await fs.readdir(OUTPUT);
-  const leakedBackend = entries.some(name => ['api', 'server', 'data', 'node_modules'].includes(name));
-  if (leakedBackend) throw new Error('静态发布包不应包含后端目录');
-
-  console.log('GitHub Pages 静态包构建完成：广州首页 + ' + ASSETS.length + ' 个前端资源');
+  if (entries.some(name => ['api', 'server', 'data', 'node_modules'].includes(name))) {
+    throw new Error('静态发布包不应包含后端目录');
+  }
+  console.log('GitHub Pages 构建完成：全球城市规划首页 + 广州旧版页面');
 }
 
 build().catch(error => {

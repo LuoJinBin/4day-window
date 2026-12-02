@@ -36,8 +36,9 @@ jobs:
         run: npm test
       - name: Check source page
         run: npm run check:page
-      - name: Fetch latest forecast for static hosting
+      - name: Fetch optional Guangzhou legacy snapshot
         run: npm run pages:fetch-forecast
+        continue-on-error: true
       - name: Build public static site
         run: npm run pages:build
       - name: Configure Pages

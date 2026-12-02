@@ -7,7 +7,7 @@ import { SNAP } from '../src/core/logic.js';
 import { createForecastService } from '../server/forecast-service.js';
 import { writeCache } from '../server/cache.js';
 import { startScheduler } from '../server/scheduler.js';
-import { createForecastHandler, createHealthHandler } from '../server/vercel-handlers.js';
+import { createForecastHandler, createGeocodingHandler, createHealthHandler } from '../server/vercel-handlers.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -354,7 +354,7 @@ test('Vercel forecast handler rejects writes and reports upstream failures', asy
     { method: 'POST', url: '/api/forecast' }, methodRes
   );
   assert.equal(methodRes.statusCode, 405);
-  assert.equal(methodRes.headers.allow, 'GET, HEAD');
+  assert.equal(methodRes.headers.allow, 'GET, HEAD, OPTIONS');
 
   const failureRes = responseRecorder();
   await createForecastHandler({
@@ -362,6 +362,34 @@ test('Vercel forecast handler rejects writes and reports upstream failures', asy
   })({ method: 'GET', url: '/api/forecast' }, failureRes);
   assert.equal(failureRes.statusCode, 503);
   assert.equal(JSON.parse(failureRes.body).stale, true);
+});
+
+test('Vercel APIs allow the GitHub Pages origin and answer preflight requests', async () => {
+  const planner = {
+    search: async () => ({ cities: [] }),
+    forecast: async () => ({ data: [], updatedAt: new Date().toISOString() })
+  };
+  const origin = 'https://luojinbin.github.io';
+  const geo = responseRecorder();
+  await createGeocodingHandler(planner)({
+    method: 'GET', url: '/api/geocoding?q=Tokyo', headers: { origin }
+  }, geo);
+  assert.equal(geo.statusCode, 200);
+  assert.equal(geo.headers['access-control-allow-origin'], origin);
+  assert.equal(geo.headers.vary, 'Origin');
+
+  const preflight = responseRecorder();
+  await createForecastHandler({ get: async () => ({ ok: true }) })({
+    method: 'OPTIONS', url: '/api/forecast', headers: { origin }
+  }, preflight);
+  assert.equal(preflight.statusCode, 204);
+  assert.equal(preflight.headers['access-control-allow-methods'], 'GET, HEAD, OPTIONS');
+
+  const denied = responseRecorder();
+  await createGeocodingHandler(planner)({
+    method: 'GET', url: '/api/geocoding?q=Tokyo', headers: { origin: 'https://example.com' }
+  }, denied);
+  assert.equal(denied.headers['access-control-allow-origin'], undefined);
 });
 
 test('Vercel health handler confirms the function is reachable', async () => {
