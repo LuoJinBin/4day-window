@@ -509,6 +509,44 @@ function weatherGlyph(day) {
   return svg;
 }
 
+function rainLine(days) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const height = 65;
+  svg.setAttribute('viewBox', '0 0 1000 ' + height);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('class', 'planner-rain-flow');
+  svg.setAttribute('aria-hidden', 'true');
+  const part = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  for (const y of [8, 32, 56]) svg.append(part('line', { x1:0,x2:1000,y1:y,y2:y,class:'planner-rain-guide' }));
+  const groups = [];
+  let group = [];
+  days.forEach((day, i) => {
+    if (day.n && Number.isFinite(day.popMax)) {
+      group.push([(i + .5) * 1000 / days.length, 56 - Math.max(0, Math.min(100, day.popMax)) * .48]);
+    } else if (group.length) { groups.push(group); group = []; }
+  });
+  if (group.length) groups.push(group);
+  for (const points of groups) {
+    const [[firstX, firstY]] = points;
+    let line = 'M' + firstX + ',' + firstY;
+    for (let i = 1; i < points.length; i++) {
+      const [lastX, lastY] = points[i - 1], [x,y] = points[i], mid = (lastX + x) / 2;
+      line += ' C' + mid + ',' + lastY + ' ' + mid + ',' + y + ' ' + x + ',' + y;
+    }
+    if (points.length > 1) {
+      svg.append(part('path', {d:line + ' V56 H' + firstX + ' Z',class:'planner-rain-area'}));
+      svg.append(part('path', {d:line,class:'planner-rain-stroke'}));
+    }
+    for (const [x,y] of points) svg.append(part('ellipse', {cx:x,cy:y,rx:6,ry:2.6,class:'planner-rain-point'}));
+  }
+  return svg;
+}
+
 function renderPlan(plan, opts, context) {
   const current = plan.current;
   const manual = opts.mode === 'manual';
@@ -523,7 +561,9 @@ function renderPlan(plan, opts, context) {
   const elapsedNotice = manual && opts.elapsed && current.start < opts.earliest ? '今天的所选时段已结束。' : '';
   const [lead, ...detail] = reasonText(current, manual).split('。').filter(Boolean);
   const verdictBox = element('div', null, 'planner-verdict');
-  verdictBox.append(verdict, range, element('p', elapsedNotice + lead + '。', 'planner-result-summary'));
+  const headline = element('div', null, 'planner-verdict-headline');
+  headline.append(verdict, range);
+  verdictBox.append(headline, element('p', elapsedNotice + lead + '。', 'planner-result-summary'));
   if (opts.period.preset !== 'all') verdictBox.append(element('p', periodLabel(opts.period), 'planner-period-note'));
   if (detail.length || current.score != null) {
     const breakdown = element('details', null, 'planner-result-details');
@@ -572,7 +612,7 @@ function renderPlan(plan, opts, context) {
     return control;
   });
   byId('resultDays').style.setProperty('--planner-day-count', current.days.length);
-  byId('resultDays').replaceChildren(...dailyButtons);
+  byId('resultDays').replaceChildren(...dailyButtons, rainLine(current.days));
   const alternatives = byId('alternatives');
   const items = plan.alternatives.filter(window => window.tier !== 'unavailable').slice(0, 4);
   const alternativeBody = byId('alternativesBody');

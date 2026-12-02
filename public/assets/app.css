@@ -649,3 +649,70 @@ footer b{color:var(--ink2)}
   .planner-fieldsite .planner-days button { padding:7px 2px 8px; }
   .planner-fieldsite #plannerResult > :is(.planner-packing,.planner-evidence) { margin:0 14px; }
 }
+
+/* Almanac: a single forecast composition, drawn from the forecast itself. */
+.planner-almanac { --planner-ink:#27281f;--planner-muted:#5a5c50;--planner-blue:#8c351d;--planner-blue-soft:#f8ecdf;--planner-line:#ded1bf;--planner-paper:#fbf7ed;--planner-input:#fffdf7; }
+.planner-almanac ::selection { background:#f5d6bd;color:#352415; }
+.planner-almanac .planner-width { width:min(calc(100% - 64px),970px); }
+.planner-almanac .planner-header .planner-width { border-bottom-color:#bdaa8f; min-height:60px; }
+.planner-almanac .planner-brand { gap:8px;color:#482a1e;letter-spacing:.065em; }
+.planner-almanac .planner-brand svg { color:#a03e24; }
+.planner-almanac .planner-header .planner-width > span { color:#655b4b;font-size:.8rem; }
+.planner-almanac .planner-discovery { padding-top:25px;align-items:center; }
+.planner-almanac .planner-intro h1 { font-size:clamp(2.3rem,5vw,3.8rem);letter-spacing:-.035em; }
+.planner-almanac .planner-trip-editor>summary { color:#743520;border-color:#c29c85;background:#fff9ed; }
+.planner-almanac .planner-trip-editor>summary small { color:#755b4a; }
+.planner-almanac .planner-submit { border-color:#8c351d;background:#8c351d; }
+.planner-almanac .planner-submit:hover { border-color:#6b2917;background:#6b2917; }
+.planner-almanac .planner-status { color:#665e4c; }
+.planner-almanac #plannerResult { display:block; background:#fffdf7;border:1px solid #dcd0bc;border-radius:13px; }
+.planner-almanac .planner-result { padding:23px 25px 18px;background:#f8eddd;border-radius:12px 12px 0 0;border-bottom:1px solid #e6d6bd; }
+.planner-almanac .planner-verdict { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.88fr);align-items:center;column-gap:20px; }
+.planner-verdict-headline { min-width:0; }
+.planner-almanac .planner-result h2 { margin:0;color:#422b20;font-size:clamp(2.05rem,5vw,3.55rem);letter-spacing:-.038em;text-wrap:unset; }
+.planner-almanac .planner-result h2[data-tier=unsuitable] { color:#842f21; }
+.planner-almanac .planner-result .planner-window-dates { margin:5px 0 0;color:#73391f;font-size:1.08rem; }
+.planner-almanac .planner-result .planner-result-summary { color:#4a4032;margin:0;font-size:1rem;line-height:1.6;max-width:38ch; }
+.planner-almanac .planner-verdict > :is(.planner-result-details,.planner-period-note,.planner-temp-status) { grid-column:1 / -1; }
+.planner-almanac .planner-result-details > summary { padding-top:9px;padding-bottom:0;font-size:.8rem; }
+.planner-almanac .planner-comparison { border:0;padding:19px 25px 11px; }
+.planner-almanac .planner-comparison h2 { font-size:1.3rem; }
+.planner-almanac .planner-hour-hint { color:#625c51; }
+.planner-almanac .planner-rain-key { margin:6px 0 7px;color:#285578;font-size:.85rem; }
+.planner-almanac .planner-rain-key span { background:#3472a2; }
+.planner-days-scroll { overflow-x:auto; scrollbar-width:thin; scrollbar-color:#adbbb5 #f6f7f0; }
+.planner-almanac .planner-days { position:relative;display:grid;min-width:calc(var(--planner-day-count,4) * 63px);grid-template-columns:repeat(var(--planner-day-count,4),minmax(0,1fr));overflow:visible;background:#fcfaf2;border-block:1px solid #e8deca; }
+.planner-almanac .planner-days button { grid-template-rows:34px 29px 18px 23px 65px 20px; row-gap:0; padding:5px 3px 7px; z-index:1; }
+.planner-almanac .planner-days button + button { border-left-color:#e6decd; }
+.planner-almanac .planner-days button:hover,.planner-almanac .planner-days button[aria-expanded=true] { background:#efe3d070; }
+.planner-almanac .planner-days .planner-day-date { color:#514431;font-weight:750;font-size:.85rem; }
+.planner-almanac .planner-days .planner-day-date small { color:#655c50;font-size:.7rem; }
+.planner-almanac .planner-days .planner-weather-icon { margin-top:0;color:#52667b; }
+.planner-almanac .planner-days .planner-weather-icon[data-sky=clear] { color:#a65617; }
+.planner-almanac .planner-days .planner-weather-icon[data-sky=rain] { color:#2d648d; }
+.planner-almanac .planner-days .planner-day-temperature { color:#343a36;margin-top:0; }
+.planner-almanac .planner-rain-column { background:transparent;height:65px;margin:0; }
+.planner-almanac .planner-rain-column-fill { display:none; }
+.planner-almanac .planner-days .planner-day-rain { color:#285a7e;font-size:.93rem; }
+.planner-rain-flow { display:block;position:absolute;left:0;top:109px;width:100%;height:65px;z-index:2;pointer-events:none; }
+.planner-rain-guide { stroke:#c0d0d5;stroke-opacity:.72;stroke-width:1;vector-effect:non-scaling-stroke; }
+.planner-rain-area { fill:#c5d9e9;fill-opacity:.65; }
+.planner-rain-stroke { stroke:#3b779e;stroke-width:1.5;fill:none;vector-effect:non-scaling-stroke; }
+.planner-rain-point { fill:#3b779e; }
+.planner-almanac #plannerResult > :is(.planner-packing,.planner-evidence) { margin-inline:25px; }
+@media(max-width:700px) {
+ .planner-almanac .planner-width { width:calc(100% - 30px); }
+ .planner-almanac .planner-header .planner-width { min-height:51px; }
+ .planner-almanac .planner-discovery { padding-top:17px; }
+ .planner-almanac .planner-intro h1 { font-size:clamp(2rem,9vw,2.8rem); }
+ .planner-almanac .planner-result { padding:15px 13px 11px; }
+ .planner-almanac .planner-verdict { grid-template-columns:1fr;row-gap:6px; }
+ .planner-almanac .planner-result .planner-result-summary { font-size:.9rem; margin:1px 0 0; }
+ .planner-almanac .planner-result h2 { font-size:2rem; }
+ .planner-almanac .planner-result .planner-window-dates { margin-top:3px;font-size:1rem; }
+ .planner-almanac .planner-result-details > summary { padding:2px 0 0; }
+ .planner-almanac .planner-comparison { padding:11px 12px 6px; }
+ .planner-almanac .planner-comparison h2 { font-size:1.13rem; }
+ .planner-almanac .planner-days button { padding-top:5px; }
+ .planner-almanac #plannerResult > :is(.planner-packing,.planner-evidence) { margin-inline:14px; }
+}
