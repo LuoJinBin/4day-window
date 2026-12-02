@@ -20,6 +20,13 @@ const status = byId('status');
 const result = byId('plannerResult');
 const evidence = byId('plannerEvidence');
 const detail = byId('hourDetails');
+const daySummary = byId('daySummary');
+const resultDays = byId('resultDays');
+const windowSwitch = byId('windowSwitch');
+const editor = form.closest('details');
+const formFeedback = byId('formFeedback');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const motionEase = 'cubic-bezier(.16,1,.3,1)';
 const savedKey = 'qingchuang.preferences.v1';
 const cacheKey = 'qingchuang.forecasts.v1';
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -80,6 +87,7 @@ function button(text, action) {
 function updateStatus(message, kind = '') {
   status.textContent = message;
   status.dataset.kind = kind;
+  formFeedback.textContent = kind === 'error' && result.hidden ? message : '';
 }
 
 function mode() { return form.elements.mode.value; }
@@ -200,6 +208,7 @@ cityInput.addEventListener('input', () => {
 });
 cityInput.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
+    if (!cityResults.hidden || cityInput.value !== city.name) event.preventDefault();
     stopSearch();
     cityInput.value = city.name;
   }
@@ -231,6 +240,12 @@ function resetCalendar() {
   const provisional = addDays(today, 15);
   byId('localCity').textContent = city.name;
   byId('localDate').textContent = '当地 ' + dateLabel(today);
+  byId('destinationPhoto').hidden = city.id !== GUANGZHOU.id;
+  byId('destinationAtlas').hidden = city.id === GUANGZHOU.id;
+  byId('atlasCity').textContent = city.name;
+  byId('atlasCoordinates').textContent = [
+    [city.latitude, 'N', 'S'], [city.longitude, 'E', 'W']
+  ].map(([value, positive, negative]) => Math.abs(value).toFixed(2) + '° ' + (value < 0 ? negative : positive)).join(' / ');
   byId('dateCoverage').textContent = '按 ' + city.name + ' 当地时间；可在未来 16 天内查找。';
   for (const field of [startDate, endDate]) {
     field.min = today;
@@ -301,9 +316,25 @@ form.addEventListener('change', ({ target }) => {
   }
   querySoon();
 });
-form.addEventListener('submit', event => {
+byId('clearTemp').addEventListener('click', () => {
+  minTemp.value = maxTemp.value = '';
+  querySoon();
+});
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  runQuery();
+  const applied = await runQuery();
+  if (applied && editor.open && form.contains(document.activeElement)) {
+    editor.open = false;
+    editor.querySelector('summary').focus();
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !editor.open || !editor.contains(event.target)) return;
+  editor.open = false;
+  editor.querySelector('summary').focus();
+});
+document.addEventListener('click', event => {
+  if (editor.open && !event.composedPath().includes(editor)) editor.open = false;
 });
 
 async function forecast(kind, location, start, end, signal) {
@@ -406,11 +437,12 @@ async function runQuery() {
       if (plan.temperatureExcluded) throw new Error('没有连续 ' + opts.length + ' 天符合气温条件（' + temperatureLabel(opts) + '）。请放宽气温范围或缩短行程。');
       throw new Error('所选日期范围没有足够的连续天数。');
     }
-    renderPlan(plan, opts, { daily, hourly, indexed, days, location, signal });
+    renderComparison(plan, opts, { daily, hourly, indexed, days, location, signal });
     const payload = hourly || daily;
     const updated = localParts(Date.parse(payload.updatedAt), location.timezone);
     updateStatus(payload.stale ? '暂时无法更新，显示 ' + shortDate(updated.date) + ' ' + updated.time + ' 的旧预报'
       : location.name + ' 当地 ' + shortDate(updated.date) + ' ' + updated.time + ' 获取的预报', payload.stale ? 'error' : '');
+    return true;
   } catch (error) {
     if (!signal.aborted) updateStatus(error.message || '暂时无法获取天气，请重试。', 'error');
   } finally {
@@ -547,7 +579,73 @@ function rainLine(days) {
   return svg;
 }
 
-function renderPlan(plan, opts, context) {
+function reveal(node, keyframes, duration) {
+  if (!motionPreference.matches) node.animate(keyframes, { duration, easing: motionEase });
+}
+
+function selectDay(day, i, animate = false) {
+  resultDays.style.setProperty('--active-day', i);
+  resultDays.querySelectorAll('button').forEach((item, j) => {
+    if (j === i) item.setAttribute('aria-current', 'date');
+    else item.removeAttribute('aria-current');
+  });
+  const conditions = day.n ? (day.severe || (day.rainy ? '有雨' : day.modal)) : '预报不足';
+  daySummary.replaceChildren(
+    element('strong', dateLabel(day.date) + ' · ' + conditions),
+    element('span', day.n
+      ? temperature(day.lo, day.hi) + ' · 降雨 ' + percentage(day.popMax) : '无可用数据')
+  );
+  if (animate) {
+    daySummary.getAnimations().forEach(animation => animation.cancel());
+    reveal(daySummary, [{ opacity: .4, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }], 180);
+  }
+}
+
+function dateControls(group, event, current, activate) {
+  const controls = [...group.querySelectorAll('button')];
+  const moves = { ArrowLeft: -1, ArrowRight: 1, Home: 0, End: controls.length - 1 };
+  if (!Object.hasOwn(moves, event.key)) return;
+  event.preventDefault();
+  const next = event.key === 'Home' || event.key === 'End' ? moves[event.key]
+    : (current + moves[event.key] + controls.length) % controls.length;
+  controls[next].focus();
+  if (next !== current) activate(controls[next]);
+}
+
+function renderComparison(plan, opts, context) {
+  const ranked = plan.alternatives.filter(window => window.tier !== 'unavailable').slice(0, 4);
+  const windows = [plan.current, ...ranked];
+  let selected = 0;
+  const controls = windows.map((window, i) => {
+    const control = button(windowLabel(window), () => show(i));
+    control.setAttribute('aria-pressed', String(i === 0));
+    control.title = TIERS[window.tier];
+    control.addEventListener('keydown', event => dateControls(windowSwitch, event, i, item => item.click()));
+    return control;
+  });
+  windowSwitch.replaceChildren(...controls);
+  windowSwitch.hidden = controls.length <= 1;
+  function show(i, animate = true) {
+    if (context.signal.aborted || (animate && selected === i)) return;
+    selected = i;
+    controls.forEach((control, index) => control.setAttribute('aria-pressed', String(index === i)));
+    detailController?.abort();
+    detail.hidden = true;
+    detail.replaceChildren();
+    if (i === 0) {
+      renderPlan(plan, opts, context, { ranked, animate });
+      return;
+    }
+    const window = windows[i];
+    const comparisonOptions = { ...opts, mode: 'manual', start: window.start, end: window.end };
+    // Use the same data/rules as a manual query without changing the user's search conditions.
+    const comparison = evaluatePlan({ ...comparisonOptions, days: context.days }, scoring);
+    renderPlan(comparison, comparisonOptions, context, { ranked, animate, comparison: true, originalManual: opts.mode === 'manual' });
+  }
+  show(0, false);
+}
+
+function renderPlan(plan, opts, context, { ranked, animate, comparison = false, originalManual = opts.mode === 'manual' }) {
   const current = plan.current;
   const manual = opts.mode === 'manual';
   const assessment = manual ? TIERS[current.tier] : {
@@ -556,7 +654,9 @@ function renderPlan(plan, opts, context) {
   }[current.tier];
   const verdict = element('h2', assessment);
   verdict.dataset.tier = current.tier;
-  const range = element('p', windowLabel(current), 'planner-window-dates');
+  const numericDate = date => date.slice(5).replace('-', '.');
+  const range = element('p', numericDate(current.start) + (current.start === current.end ? '' : '–' + numericDate(current.end)), 'planner-window-dates');
+  range.setAttribute('aria-label', windowLabel(current));
   if (!manual && ['unsuitable', 'unavailable'].includes(current.tier)) range.append(element('small', '仅供对比'));
   const elapsedNotice = manual && opts.elapsed && current.start < opts.earliest ? '今天的所选时段已结束。' : '';
   const [lead, ...detail] = reasonText(current, manual).split('。').filter(Boolean);
@@ -573,7 +673,9 @@ function renderPlan(plan, opts, context) {
     verdictBox.append(breakdown);
   }
   const temperatureFilter = temperatureLabel(opts);
-  if (temperatureFilter) {
+  if (!temperatureFilter) {
+    verdictBox.append(element('p', '未设气温限制', 'planner-period-note'));
+  } else {
     const constraint = element('div', null, 'planner-temp-status');
     const misses = plan.temperatureMismatches || [];
     constraint.dataset.match = misses.length ? 'no' : 'yes';
@@ -589,8 +691,12 @@ function renderPlan(plan, opts, context) {
   byId('bestWindow').replaceChildren(verdictBox);
   renderPackingAdvice(current, opts, context);
 
-  const dailyButtons = current.days.map(day => {
-    const control = button(null, () => openHours(day, control, opts, context));
+  const dailyButtons = current.days.map((day, i) => {
+    const control = button(null, () => {
+      selectDay(day, i, true);
+      openHours(day, control, opts, context);
+    });
+    control.addEventListener('keydown', event => dateControls(resultDays, event, i, item => item.click()));
     control.setAttribute('aria-controls', 'hourDetails');
     control.setAttribute('aria-expanded', 'false');
     const date = element('span', shortDate(day.date), 'planner-day-date');
@@ -611,28 +717,42 @@ function renderPlan(plan, opts, context) {
     control.append(date, weatherGlyph(day), weather, temp, track, rain);
     return control;
   });
-  byId('resultDays').style.setProperty('--planner-day-count', current.days.length);
-  byId('resultDays').replaceChildren(...dailyButtons, rainLine(current.days));
+  resultDays.style.setProperty('--planner-day-count', current.days.length);
+  const cursor = element('span', null, 'planner-day-cursor');
+  cursor.setAttribute('aria-hidden', 'true');
+  const curve = rainLine(current.days);
+  resultDays.replaceChildren(cursor, ...dailyButtons, curve);
+  resultDays.parentElement.scrollLeft = 0;
+  selectDay(current.days[0], 0);
+  if (animate) reveal(curve, [{ opacity: .25, clipPath: 'inset(0 62% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], 300);
   const alternatives = byId('alternatives');
-  const items = plan.alternatives.filter(window => window.tier !== 'unavailable').slice(0, 4);
+  const items = ranked;
   const alternativeBody = byId('alternativesBody');
   alternativeBody.replaceChildren();
-  byId('alternativesTitle').textContent = manual ? '附近更合适的日期' : '其他日期';
-  const showNoAlternatives = manual && ['unsuitable', 'unavailable'].includes(current.tier) && !items.length;
-  alternatives.hidden = !items.length && !showNoAlternatives;
+  byId('alternativesTitle').textContent = comparison ? '应用日期' : originalManual ? '附近更合适的日期' : '其他日期';
+  const showNoAlternatives = originalManual && !comparison && ['unsuitable', 'unavailable'].includes(current.tier) && !items.length;
+  alternatives.hidden = !comparison && !items.length && !showNoAlternatives;
   if (showNoAlternatives) {
     alternativeBody.append(element('p', '当前预报范围内暂未找到更合适的同长度行程。', 'planner-help'));
   }
-  if (items.length) {
+  const applyDates = window => {
+    form.elements.mode.value = 'manual';
+    startDate.value = window.start;
+    endDate.value = window.end;
+    updateModeFields();
+    savePreferences();
+    runQuery();
+  };
+  if (comparison) {
+    const control = button('使用这段日期作为手动行程', () => applyDates(current));
+    control.className = 'planner-alt-button';
+    alternativeBody.append(control);
+  } else {
     for (const window of items) {
-      alternativeBody.append(button(windowLabel(window) + ' · ' + TIERS[window.tier] + ' · ' + Math.round(window.score) + ' 分', () => {
-        form.elements.mode.value = 'manual';
-        startDate.value = window.start;
-        endDate.value = window.end;
-        updateModeFields();
-        savePreferences();
-        runQuery();
-      }));
+      const control = button(windowLabel(window) + ' · ' + TIERS[window.tier] + ' · ' + Math.round(window.score) + ' 分',
+        () => applyDates(window));
+      control.className = 'planner-alt-button';
+      alternativeBody.append(control);
     }
   }
   byId('dataNote').textContent = (context.daily.scope === 'guangzhou-districts'
@@ -680,6 +800,7 @@ async function openHours(day, control, opts, context) {
     detail.append(element('p', '各家判断 · ' + day.orgs.map(org => org.org + ' ' + org.cat).join(' / ')));
   }
   detail.append(message);
+  reveal(detail, [{ opacity: .4, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], 180);
   try {
     const hourly = context.hourly || await forecast('hourly', context.location, day.date, day.date, signal);
     if (signal.aborted || context.signal.aborted) return;

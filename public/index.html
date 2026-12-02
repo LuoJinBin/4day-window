@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="查询全球城市逐小时天气，挑选更合适的连续出行日期。">
-  <meta name="theme-color" content="#fbf7ed">
+  <meta name="theme-color" content="#f2f7fa">
   <title>晴窗 · 天气出行规划</title>
   <link rel="stylesheet" href="./assets/app.css?v=20261203-r6">
+  <link rel="stylesheet" href="./assets/planner-window.css?v=1">
 </head>
-<body class="planner planner-fieldsite planner-almanac">
+<body class="planner planner-fieldsite planner-window">
   <header class="planner-header">
     <div class="planner-width">
       <a class="planner-brand" href="./">
@@ -22,11 +23,12 @@
   <main class="planner-width">
     <div class="planner-discovery">
       <div class="planner-intro">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true"><path d="M19 9c0 4.1-7 11-7 11s-7-6.9-7-11a7 7 0 1114 0Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
         <h1 id="localCity">广州</h1>
         <p id="localDate"></p>
       </div>
       <details class="planner-card planner-controls planner-trip-editor">
-      <summary>日期与气温 <small id="temperatureHeader" hidden></small></summary>
+      <summary>城市与出行条件 <small id="temperatureHeader" hidden></small></summary>
       <form id="plannerForm" novalidate>
         <div class="planner-city">
           <label for="cityInput">目的地</label>
@@ -67,7 +69,10 @@
               <label for="minTemp">最低气温（℃）<input id="minTemp" type="number" min="-80" max="65" step="0.1" placeholder="不限" aria-describedby="tempHelp"></label>
               <label for="maxTemp">最高气温（℃）<input id="maxTemp" type="number" min="-80" max="65" step="0.1" placeholder="不限" aria-describedby="tempHelp"></label>
             </div>
-            <p id="tempHelp" class="planner-help">按每天所选时段筛选；全天包括夜间。只填一边也可以。</p>
+            <div class="planner-temp-actions">
+              <p id="tempHelp" class="planner-help">按每天所选时段筛选；全天包括夜间。只填一边也可以。</p>
+              <button type="button" id="clearTemp">清除气温</button>
+            </div>
           </fieldset>
           <details class="planner-advanced">
             <summary>更多条件 <small id="advancedSummary">全天 · 只选工作日</small></summary>
@@ -96,6 +101,7 @@
             </div>
           </details>
           <button type="submit" id="queryWeather" class="planner-submit">查询天气</button>
+          <p id="formFeedback" class="planner-help planner-form-error" role="status"></p>
         </div>
       </form>
       </details>
@@ -103,15 +109,35 @@
 
     <p id="status" class="planner-status" role="status" aria-live="polite" aria-atomic="true">正在读取当地预报…</p>
     <section id="plannerResult" aria-label="查询结果" hidden>
-      <article id="bestWindow" class="planner-card planner-result"></article>
+      <section class="planner-hero" aria-label="行程建议">
+        <article id="bestWindow" class="planner-card planner-result" aria-live="polite"></article>
+        <figure id="destinationPhoto" hidden>
+          <img src="./assets/guangzhou-tim-wu.jpg" width="1280" height="853" alt="广州塔和珠江两岸的城市天际线">
+          <figcaption>广州塔 · 非实时影像<br><a href="https://commons.wikimedia.org/wiki/File:Canton_Tower_20241027.jpg" target="_blank" rel="noopener noreferrer">摄影：Tim Wu</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></figcaption>
+        </figure>
+        <div class="planner-atlas" id="destinationAtlas" aria-hidden="true" hidden>
+          <svg viewBox="0 0 520 280" preserveAspectRatio="xMidYMid slice" fill="none">
+            <defs><pattern id="atlas-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#7cabc1" stroke-opacity=".3"/></pattern></defs>
+            <path fill="url(#atlas-grid)" d="M0 0h520v280H0z"/>
+            <g stroke="#4c84a9" stroke-opacity=".46" stroke-width="1.3">
+              <path d="M-15 262C92 222 66 154 177 106S309 141 408 42s127-65 152-53M-20 280C98 237 108 179 184 129s144 26 239-70S521 9 565 11M-14 314C79 267 123 206 198 149s154 12 238-71 95-42 124-48M27 313c102-73 123-119 187-146s148-1 230-70 101-44 128-43M72 320c86-67 101-114 166-138s130-5 216-65 96-40 134-36M132 317c69-58 92-111 149-121s114-15 180-60 90-34 137-29M191 314c60-54 87-96 135-106s104-22 154-57 94-27 133-30"/>
+            </g>
+            <path d="M372 141v33m-16-17h32" stroke="#1b5279" stroke-width="1.5"/><circle cx="372" cy="157" r="6" stroke="#1b5279" stroke-width="1.5"/>
+          </svg>
+          <div><strong id="atlasCity"></strong><span id="atlasCoordinates"></span></div>
+        </div>
+      </section>
       <section class="planner-card planner-comparison" aria-labelledby="comparisonTitle">
         <div class="planner-compare-head">
-          <h2 id="comparisonTitle">逐日预报</h2>
-          <p class="planner-help planner-hour-hint">点击日期查看小时预报</p>
+          <h2 id="comparisonTitle">逐日天气</h2>
+          <div id="windowSwitch" class="planner-window-switch" role="group" aria-label="对比出行日期" hidden></div>
         </div>
-        <div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div>
-        <div class="planner-days-scroll"><div id="resultDays" class="planner-days"></div></div>
-        <div id="hourDetails" class="planner-hour-details" hidden></div>
+        <div class="planner-plot">
+          <div class="planner-rain-head"><div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div><p class="planner-help planner-hour-hint">点日期看小时预报</p></div>
+          <div class="planner-days-scroll"><div id="resultDays" class="planner-days"></div></div>
+          <div id="daySummary" class="planner-day-summary"></div>
+          <div id="hourDetails" class="planner-hour-details" hidden></div>
+        </div>
         <details id="alternatives" class="planner-alternatives" hidden>
           <summary id="alternativesTitle">其他日期</summary>
           <div id="alternativesBody"></div>

@@ -8,6 +8,8 @@ const OUTPUT = path.join(ROOT, 'dist-pages');
 const API_ORIGIN = 'https://guangzhou-4day-window.vercel.app';
 const ASSETS = [
   'app.css',
+  'planner-window.css',
+  'guangzhou-tim-wu.jpg',
   'app-core.js',
   'app-charts.js',
   'planner-calendar.js',
@@ -87,7 +89,7 @@ async function build() {
   const publishedHtml = await fs.readFile(path.join(OUTPUT, 'index.html'), 'utf8');
   for (const marker of [
     'id="cityInput"', 'id="startDate"', 'id="endDate"', 'id="tripDays"',
-    'id="tripPeriod"', 'value="workdays"', 'value="avoid"', 'value="any"',
+    'id="tripPeriod"', 'id="minTemp"', 'id="maxTemp"', 'id="windowSwitch"', 'id="hourDetails"', 'value="workdays"', 'value="avoid"', 'value="any"',
     origin.origin + '/api/forecast', origin.origin + '/api/geocoding'
   ]) {
     if (!publishedHtml.includes(marker)) throw new Error('全球城市规划首页缺少必要内容：' + marker);
