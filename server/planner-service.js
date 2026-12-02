@@ -21,7 +21,11 @@ export function forecastQuery(params, cfg, now) {
   if (!validCity(location)) throw requestError('无效的坐标或时区');
   const { latitude, longitude, timezone } = location;
   const today = localParts(now, timezone).date;
-  const last = addDays(today, cfg.forecastDays - 1);
+  const localLast = addDays(today, cfg.forecastDays - 1);
+  // Open-Meteo limits explicit dates to the provider's UTC forecast horizon.
+  // East of UTC, a new local day can otherwise request one unsupported day.
+  const providerLast = addDays(localParts(now, 'UTC').date, 15);
+  const last = localLast < providerLast ? localLast : providerLast;
   const start = params.get('start') ?? today;
   const end = params.get('end') ?? last;
   const kind = params.get('kind') ?? 'daily';

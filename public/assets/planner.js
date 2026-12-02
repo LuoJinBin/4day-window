@@ -458,15 +458,15 @@ function renderPlan(plan, opts, context) {
   const dates = element('div');
   const assessment = manual ? '你选的日期' : {
     strict: '最推荐日期', loose: '最推荐日期', trend: '当前可参考的日期',
-    unsuitable: '当前天气较好的日期', unavailable: '查询范围内的日期'
+    unsuitable: '未找到合适日期，以下仅供对比', unavailable: '查询范围内的日期'
   }[current.tier];
   dates.append(element('p', assessment, 'planner-result-label'), element('h2', windowLabel(current)));
   const pill = element('span', TIERS[current.tier], 'planner-pill');
   pill.dataset.tier = current.tier;
   top.append(dates, pill);
   const foot = element('div', null, 'planner-result-foot');
-  const summary = [context.location.name, opts.length + ' 天', periodLabel(opts.period), current.wk + ' 天周末'];
-  if (current.score != null) summary.push('天气评分 ' + Math.round(current.score) + ' / 100');
+  const summary = [context.location.name, opts.length + ' 天', periodLabel(opts.period), current.wk ? '含 ' + current.wk + ' 天周末' : '不含周末'];
+  if (current.score != null) summary.push('天气评分 ' + Math.round(current.score) + ' 分');
   foot.append(...summary.map(text => element('span', text)));
   const elapsedNotice = manual && opts.elapsed && current.start < opts.earliest ? '今天的所选时段已结束。' : '';
   byId('bestWindow').replaceChildren(top, element('p', elapsedNotice + reasonText(current, manual)), foot);
@@ -476,10 +476,22 @@ function renderPlan(plan, opts, context) {
     const control = button(null, () => openHours(day, control, opts, context));
     control.setAttribute('aria-controls', 'hourDetails');
     control.setAttribute('aria-expanded', 'false');
-    const headline = day.n ? (day.severe || (day.rainy ? '有雨' : day.modal)) + ' · ' + temperature(day.lo, day.hi) : '预报不足';
-    const rainText = day.n ? '最高降雨概率 ' + percentage(day.popMax) : '';
-    control.append(element('span', dateLabel(day.date), 'planner-day-date'), element('strong', headline),
-      element('span', rainText, 'planner-day-rain'));
+    const date = element('span', shortDate(day.date), 'planner-day-date');
+    date.append(element('small', weekdays[weekday(day.date)]));
+    const conditions = day.n ? (day.severe || (day.rainy ? '有雨' : day.modal)) : '预报不足';
+    const weather = element('span', conditions, 'planner-day-weather');
+    const temp = element('strong', day.n ? temperature(day.lo, day.hi) : '—', 'planner-day-temperature');
+    const chance = Number.isFinite(day.popMax) && day.n ? Math.max(0, Math.min(100, day.popMax)) : null;
+    const rain = element('span', '降雨 ' + percentage(chance), 'planner-day-rain');
+    if (chance != null) {
+      const meter = element('meter', percentage(chance), 'planner-rain-meter');
+      meter.min = 0;
+      meter.max = 100;
+      meter.value = chance;
+      meter.setAttribute('aria-label', '最高降雨概率');
+      rain.append(meter);
+    }
+    control.append(date, weather, temp, rain);
     return control;
   });
   byId('resultDays').replaceChildren(...dailyButtons);

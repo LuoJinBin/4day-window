@@ -4,24 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="查询全球城市逐小时天气，挑选更合适的连续出行日期。">
-  <meta name="theme-color" content="#f7f3ea">
+  <meta name="theme-color" content="#f7f9fc">
   <title>晴窗 · 天气出行规划</title>
   <link rel="stylesheet" href="./assets/app.css?v=20261203">
 </head>
 <body class="planner">
   <header class="planner-header">
     <div class="planner-width">
-      <a class="planner-brand" href="./"><span class="planner-brand-icon" aria-hidden="true">☀</span>晴窗</a>
-      <span>天气出行规划</span>
+      <a class="planner-brand" href="./">晴窗</a>
+      <span>天气查询</span>
     </div>
   </header>
 
   <main class="planner-width">
     <div class="planner-intro">
       <div>
-        <p class="planner-kicker">出行天气 <span lang="en">WEATHER WINDOW</span></p>
-        <h1>挑个好天气出发</h1>
-        <p>搜索国内外城市，选择日期范围、出行天数和每天的活动时段。</p>
+        <h1>出行天气</h1>
+        <p>按目的地当地时间查询 1–7 天的出行天气。</p>
       </div>
       <div class="planner-local">
         <strong id="localCity">广州</strong>
@@ -29,17 +28,18 @@
       </div>
     </div>
 
-    <section class="planner-card planner-controls" aria-label="出行条件">
+    <section class="planner-card planner-controls" aria-labelledby="controlsTitle">
+      <h2 id="controlsTitle" class="planner-controls-title">查询条件</h2>
       <form id="plannerForm" novalidate>
         <div class="planner-city">
           <label for="cityInput">目的地</label>
           <div class="planner-search">
             <span class="search-icon" aria-hidden="true"></span>
-            <input id="cityInput" name="city" type="search" placeholder="搜索城市，如北京、东京或 Paris" autocomplete="off"
+            <input id="cityInput" name="city" type="search" placeholder="搜索城市，如北京、东京" autocomplete="off"
               aria-controls="cityResults" aria-describedby="cityStatus">
             <div id="cityResults" class="planner-search-results" hidden></div>
           </div>
-          <p class="planner-help">支持国内外城市；选择后按目的地当地日期和时区查询。</p>
+          <p class="planner-help">按目的地当地时间查询。</p>
           <p id="cityStatus" class="planner-help" role="status"></p>
           <div id="cityShortcuts" class="planner-shortcuts" aria-label="常用及最近使用城市"></div>
         </div>
@@ -81,9 +81,9 @@
           <div class="planner-preference">
             <label for="weekend">周末安排</label>
             <select id="weekend">
-              <option value="workdays">只推荐完整工作日行程</option>
-              <option value="avoid">工作日优先，周末也可以</option>
-              <option value="any">周末也可以，不作偏好</option>
+              <option value="workdays">只选工作日</option>
+              <option value="avoid">优先工作日</option>
+              <option value="any">不限周末</option>
             </select>
           </div>
           <button type="submit" id="queryWeather" class="planner-submit">查询天气</button>
@@ -94,7 +94,6 @@
     <p id="status" class="planner-status" role="status" aria-live="polite" aria-atomic="true">正在读取当地预报…</p>
     <section id="plannerResult" aria-label="查询结果" hidden>
       <article id="bestWindow" class="planner-card planner-result"></article>
-      <section id="packingAdvice" class="planner-card planner-packing" aria-label="最少携带衣物建议"></section>
       <section class="planner-card planner-comparison" aria-labelledby="comparisonTitle">
         <h2 id="comparisonTitle">日期对比</h2>
         <p class="planner-help planner-hour-hint">点选日期查看逐小时天气</p>
@@ -102,6 +101,7 @@
         <div id="hourDetails" class="planner-hour-details" hidden></div>
         <div id="alternatives" class="planner-alternatives" hidden></div>
       </section>
+      <section id="packingAdvice" class="planner-card planner-packing" aria-label="最少携带衣物建议"></section>
       <details id="plannerEvidence" class="planner-card planner-evidence">
         <summary>查看数据依据</summary>
         <div class="planner-evidence-body">

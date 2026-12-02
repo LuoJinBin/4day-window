@@ -277,6 +277,24 @@ test('广州四点、北京上海深圳及海外城市使用独立坐标、时�
   assert.equal(hourly.data.find(row => row[0] === Date.parse('2026-11-24T16:00Z'))[1][3], 1.7);
 });
 
+test('目的地已过午夜但 UTC 未换日时，逐日预报不请求上游覆盖之外的最后一天', async () => {
+  const clock = Date.parse('2026-12-02T18:01:00Z');
+  const calls = [];
+  const service = createPlannerService(cfg, { now: () => clock, fetchImpl: async url => {
+    const query = new URL(url).searchParams;
+    calls.push([query.get('start_date'), query.get('end_date')]);
+    if (query.get('end_date') > '2026-12-17') return new Response('{}', { status: 400 });
+    return mockForecast(url);
+  } });
+  const result = await service.forecast(params(GUANGZHOU));
+  assert.deepEqual(calls, [['2026-12-03', '2026-12-17']]);
+  assert.equal(result.start, '2026-12-03');
+  assert.equal(result.end, '2026-12-17');
+  assert.ok(result.data.length > 0);
+  await assert.rejects(service.forecast(params(GUANGZHOU, { end: '2026-12-18' })), error => error.status === 422);
+  assert.equal(calls.length, 1);
+});
+
 test('同名城市保留行政区、国家、独立坐标和时区，城市查询合并并缓存', async () => {
   let calls = 0;
   const service = createPlannerService(cfg, { now: () => now, fetchImpl: async url => {
