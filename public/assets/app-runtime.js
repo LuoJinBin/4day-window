@@ -95,17 +95,6 @@ function render(view){
   renderSimple(view); renderCal(view); renderTrend(view); wrapTables();
 }
 
-const MDL = {'ecmwf_ifs025':'ECMWF','ecmwf_aifs025_single':'ECMWF-AI','ukmo_seamless':'UKMO','cma_grapes_global':'CMA','icon_seamless':'ICON','meteofrance_seamless':'Météo-FR'};
-const W_MDL = {'ecmwf_ifs025':0.18,'ecmwf_aifs025_single':0.18,'cma_grapes_global':0.16,'ukmo_seamless':0.16,'icon_seamless':0.14,'meteofrance_seamless':0.18};
-const ORG = {'ecmwf_ifs025':'ECMWF','ecmwf_aifs025_single':'ECMWF','ukmo_seamless':'UKMO','cma_grapes_global':'CMA','icon_seamless':'ICON','meteofrance_seamless':'MF'};
-const ORG_NAME = {'ECMWF':'欧洲中心','UKMO':'英国气象局','CMA':'中国气象局','ICON':'德国 DWD','MF':'法国气象局'};
-const MODEL_TOTAL = 6, ORG_TOTAL = 5;
-const CONF_TXT = ['仅趋势','低','中','高'];
-const LEAD_TXT = function(lead){ return lead<=3? '短期（1–3 天）' : lead<=7? '中期（4–7 天）' : lead<=10? '趋势参考（8–10 天）' : '低置信趋势（11–15 天）'; };
-const CODE = (c)=> c===0||c===1?['晴','晴']: c===2?['多云','多云']: c===3||c===45||c===48?['阴','阴']
-  : c<=57?['小雨','雨']: c<=67?['中雨','雨']: c<=77?['小雨','雨']: c<=82?['阵雨','雨']
-  : c<=86?['阵雨','雨']: ['雷阵雨','雨'];
-
 function fromOpenMeteo(json, options={}){
   const d=json.daily, t=d.time; if(!t) return null;
   const models=Object.keys(MDL);

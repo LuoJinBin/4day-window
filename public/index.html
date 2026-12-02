@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="查询全球城市逐小时天气，挑选更合适的连续出行日期。">
-  <meta name="theme-color" content="#eff6f4">
+  <meta name="theme-color" content="#f7f3ea">
   <title>晴窗 · 天气出行规划</title>
-  <link rel="stylesheet" href="./assets/app.css">
+  <link rel="stylesheet" href="./assets/app.css?v=20261203">
 </head>
 <body class="planner">
   <header class="planner-header">
@@ -19,6 +19,7 @@
   <main class="planner-width">
     <div class="planner-intro">
       <div>
+        <p class="planner-kicker">出行天气 <span lang="en">WEATHER WINDOW</span></p>
         <h1>挑个好天气出发</h1>
         <p>搜索国内外城市，选择日期范围、出行天数和每天的活动时段。</p>
       </div>
@@ -118,7 +119,7 @@
     window.GZ_API_BASE = '/api/forecast';
     window.GZ_GEOCODING_API_BASE = '/api/geocoding';
   </script>
-  <script src="./assets/app-core.js"></script>
+  <script src="./assets/app-core.js?v=20261203"></script>
   <script src="./assets/app-charts.js"></script>
   <script type="module" src="./assets/planner.js"></script>
 </body>
