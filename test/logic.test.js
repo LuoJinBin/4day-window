@@ -116,6 +116,19 @@ test('广州日期与小时固定使用 Asia/Shanghai，不受访问者电脑时
   assert.equal(leadOf('11-22', instant), 1);
 });
 
+test('跨月和跨年时，过去日期不会被误算成下一年的远期日期', () => {
+  const dec2 = new Date('2026-12-01T16:00:00.000Z');
+  assert.equal(chinaIso(dec2), '2026-12-02');
+  assert.equal(leadOf('12-01', dec2), -1);
+  assert.equal(leadOf('11-30', dec2), -2);
+  assert.equal(leadOf('12-03', dec2), 1);
+  const jan2 = new Date('2027-01-01T16:00:00.000Z');
+  assert.equal(chinaIso(jan2), '2027-01-02');
+  assert.equal(leadOf('12-31', jan2), -2);
+  assert.equal(leadOf('01-03', jan2), 1);
+  assert.equal(leadOf('2026-12-31', jan2), -2);
+});
+
 test('当天前序时段只记录归档预报估算，不冒充实测或覆盖全天预报', () => {
   const daily={time:['2026-11-20','2026-11-21'],precipitation_sum:[99,0]};
   const hourly={

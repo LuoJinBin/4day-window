@@ -204,13 +204,28 @@ function buildWindows(days){
   return out;
 }
 function leadOf(dateStr, now=new Date()){
-  const mm=parseInt(dateStr.slice(0,2),10), dd=parseInt(dateStr.slice(3,5),10);
-  if(!Number.isInteger(mm)||mm<1||mm>12||!Number.isInteger(dd)||dd<1||dd>31) return NaN;
-  const today=chinaParts(now), y=Number(today.year), currentMonth=Number(today.month);
-  const targetYear=mm<currentMonth? y+1 : y;
-  const target=Date.UTC(targetYear,mm-1,dd);
-  const base=Date.UTC(y,currentMonth-1,Number(today.day));
-  return Math.round((target-base)/86400000);
+  const today=chinaParts(now), y=Number(today.year);
+  const base=Date.UTC(y,Number(today.month)-1,Number(today.day));
+  const full=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
+  if(full){
+    const year=Number(full[1]), month=Number(full[2]), day=Number(full[3]);
+    if(month<1||month>12||day<1||day>31) return NaN;
+    const target=Date.UTC(year,month-1,day), check=new Date(target);
+    if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day) return NaN;
+    return Math.round((target-base)/86400000);
+  }
+  const short=/^(\d{1,2})-(\d{1,2})$/.exec(String(dateStr));
+  if(!short) return NaN;
+  const month=Number(short[1]), day=Number(short[2]);
+  if(month<1||month>12||day<1||day>31) return NaN;
+  const candidates=[y-1,y,y+1].map(year=>Date.UTC(year,month-1,day))
+    .filter(target=>{
+      const check=new Date(target);
+      return check.getUTCMonth()===month-1&&check.getUTCDate()===day;
+    });
+  if(!candidates.length) return NaN;
+  candidates.sort((a,b)=>Math.abs(a-base)-Math.abs(b-base)||b-a);
+  return Math.round((candidates[0]-base)/86400000);
 }
 function applyDayProgress(day, progress, options={}){
   const out=Object.assign({},day);
@@ -430,7 +445,7 @@ function verdictOf(w){
           return d.date+' 少数模式报小雨（综合概率 '+Math.round(d.popMed)+'%，雨量中位数 '+d.mmMed.toFixed(1)+'mm）';
         }).join('、')+'，不按确定降雨处理');
       }else{
-        bits.push(midN.length+' 天可能飘点小雨，带把伞就行');
+        bits.push(midN.length+' 天有零星降雨或模型提示，带把伞更稳妥');
       }
     }
     if(cold.length) bits.push('最低到 '+Math.round(Math.min.apply(null,cold.map(function(d){return d.lo;}))) + '℃，早晚加件外套');
@@ -555,6 +570,22 @@ function renderPacking(days, view){
 
 function renderSimple(view){
   const rEl=document.getElementById('sRange'); if(!rEl) return;
+  const age=Number.isFinite(view && view.ageMinutes)?view.ageMinutes
+    : Number.isFinite(view && view.updatedAt)?Math.max(0,(Date.now()-view.updatedAt)/60000):Infinity;
+  const expired=!view || view.stale===true || !Number.isFinite(age) || age>12*60;
+  if(expired){
+    rEl.textContent='暂不推荐出发日期';
+    document.getElementById('sSub').textContent='最近一次预报：'+
+      (Number.isFinite(view && view.updatedAt)?fmtStamp(view.updatedAt):'更新时间未知')+
+      ' · '+(Number.isFinite(age)?Math.floor(age/60)+' 小时前':'数据时间未知')+' · 数据已过期';
+    document.getElementById('sVerdict').innerHTML='<span class="vpill v-wait"><i></i>预报已过期</span>';
+    document.getElementById('sWhy').textContent='为避免用旧天气安排出行，已暂停日期推荐和衣物清单。';
+    document.getElementById('sDays').replaceChildren();
+    document.getElementById('sAlt').replaceChildren();
+    const oldPacking=document.getElementById('sPacking');
+    if(oldPacking){ oldPacking.hidden=true; oldPacking.replaceChildren(); }
+    return;
+  }
   const wins=(view.windows||[]).filter(function(w){ return w.days && w.days.length===4; });
   const packingPanel=document.getElementById('sPacking');
   if(!wins.length){
@@ -670,7 +701,7 @@ function renderCal(view){
       +'<div class="sc"><span class="bar"><i style="width:'+d.score+'%"></i></span><span class="sv">'+d.score+'</span></div>'
       +'<div class="cf">'+(d.lead<=3?'短期':d.lead<=7?'中期':d.lead<=10?'趋势':'低置信')+'·'+d.confText
       +(d.ok?'':('·'+(d.outReason==='阴'?(d.loose? '阴次档':'阴'):(d.outReason==='雨'?'雨':(d.outReason==='数据不足'?'缺':(d.outReason==='仅一家'?'1家':'远'))))))+'</div>'
-      +(d.progressNote? '<div class="anote">'+d.progressNote+'</div>' : (d.mist? '<div class="anote">零星小雨，不算下雨</div>' : ''));
+      +(d.progressNote? '<div class="anote">'+d.progressNote+'</div>' : (d.mist? '<div class="anote">少数预报提示零星小雨，未达到整体降雨判定</div>' : ''));
     b.addEventListener('click',()=>{
       openPanel(d,b);
       if(typeof fetchRainHours==='function' && d.rainHoursState!=='ready' && d.rainHoursState!=='unavailable'){
@@ -702,7 +733,7 @@ function openPanel(d,btn){
     : '点击日期后读取';
   const rainTxt = (d.popMed==null? '降水概率：各家都没给，显示缺失' : '降水概率 中位 '+Math.round(d.popMed)+'%｜最高 '+Math.round(d.popMax)+'%')
     +'<br>预期雨量：'+(d.mmMed==null? '缺失' : '中位 '+d.mmMed.toFixed(1)+'mm')
-    +'<br>降雨级别：'+(d.rainLevel==='无'? '无明显降雨' : d.rainLevel==='零星'? '零星小雨，不按下雨处理' : '明显降雨')
+    +'<br>降雨级别：'+(d.rainLevel==='无'? '无明显降雨' : d.rainLevel==='零星'? '有零星小雨提示，未达到整体降雨门槛' : '明显降雨')
     +'<br>逐小时时段：'+hourlyText;
   const comfortTxt = '最高 '+(d.hi==null?'—':d.hi.toFixed(1)+'°')+'，最低 '+(d.lo==null?'—':d.lo.toFixed(1)+'°')
     +'<br>最大风速：'+(d.wind==null? '缺失' : Math.round(d.wind)+' km/h')

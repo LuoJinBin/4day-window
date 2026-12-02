@@ -76,10 +76,16 @@ async function build() {
     await fs.access(path.join(OUTPUT, 'assets', name));
   }
   const publishedCore = await fs.readFile(path.join(OUTPUT, 'assets', 'app-core.js'), 'utf8');
+  const publishedRuntime = await fs.readFile(path.join(OUTPUT, 'assets', 'app-runtime.js'), 'utf8');
   if (!publishedCore.includes('function recommendPacking(') ||
     !publishedCore.includes('睡衣裤') ||
     !publishedCore.includes('默认住宿有洗衣机')) {
     throw new Error('GitHub Pages 首页缺少洗衣轮换或睡衣推荐逻辑');
+  }
+  if (!publishedCore.includes('view.stale===true') ||
+    !publishedRuntime.includes('function upcomingView(') ||
+    !publishedRuntime.includes('filter(d=>Number.isFinite(d.lead)&&d.lead>=0)')) {
+    throw new Error('GitHub Pages 首页缺少过期数据拦截或未来日期筛选');
   }
 
   const entries = await fs.readdir(OUTPUT);

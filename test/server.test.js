@@ -63,6 +63,7 @@ const cfg = {
   ],
   forecastBase: 'https://api.open-meteo.com/v1/forecast',
   forecastDays: 16,
+  today: '2026-11-20',
   requestTimeoutMs: 5000,
   cacheTtlMs: 6 * 3600 * 1000
 };

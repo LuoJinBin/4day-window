@@ -60,10 +60,22 @@ function isoOf(d){ return chinaIso(d); }
 
 /* ---------- 实时重算 ---------- */
 const SNAP = {days: DATA.days.map(function(d){return Object.assign({},d,{wMap:W_SCORE});}), windows:null, src:'snapshot'};
+function upcomingView(view){
+  if(!view || !Array.isArray(view.days)) return view;
+  const days=packDays(view.days.map(d=>({
+    date:d.date, wd:d.wd, recs:Array.isArray(d.recs)?d.recs:[]
+  }))).filter(d=>Number.isFinite(d.lead)&&d.lead>=0);
+  return Object.assign({},view,{days:days,windows:buildWindows(days)});
+}
 function snapshotView(){
-  const today=isoOf(new Date()).slice(5);
-  const days = packDays(DATA.days.filter(d=>d.date>=today));
-  return {days:days, windows:buildWindows(days), src:'snapshot'};
+  const view=upcomingView({days:DATA.days,src:'snapshot'});
+  const raw=String(DATA.fetched||'');
+  const ts=Date.parse(raw.replace(' ','T')+'+08:00');
+  return Object.assign({},view,{
+    updatedAt:Number.isFinite(ts)?ts:null,
+    stale:true,
+    ageMinutes:Number.isFinite(ts)?Math.max(0,Math.round((Date.now()-ts)/60000)):null
+  });
 }
 const SNAP_TIME='2026-11-19 12:30';
 const SNAP_RAW={"time":["2026-11-19","2026-11-20","2026-11-21","2026-11-22","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04"],"weather_code_ecmwf_ifs025":[51,51,3,3,51,51,51,51,3,2,3,3,51,51,3,null],"temperature_2m_max_ecmwf_ifs025":[22.0,17.4,20.9,22.8,22.5,21.8,18.0,23.7,21.7,24.6,22.2,23.1,21.2,23.7,25.2,null],"temperature_2m_min_ecmwf_ifs025":[15.6,11.7,9.9,11.2,17.0,16.8,13.1,14.9,16.1,12.2,9.7,9.6,13.6,15.5,16.9,null],"precipitation_sum_ecmwf_ifs025":[0.2,3.9,0.1,0.0,2.8,20.9,5.8,2.1,0.2,0.0,0.0,0.0,2.8,1.5,0.0,null],"precipitation_probability_max_ecmwf_ifs025":[8.0,75.0,1.0,2.0,69.0,88.0,47.0,41.0,18.0,7.0,4.0,4.0,16.0,20.0,15.0,null],"wind_speed_10m_max_ecmwf_ifs025":[15.2,15.2,8.4,10.6,10.6,15.8,12.3,4.7,5.5,17.0,9.4,5.8,7.9,7.3,9.7,null],"weather_code_ecmwf_aifs025_single":[51,51,3,51,51,51,51,0,0,0,2,51,51,51,2,null],"temperature_2m_max_ecmwf_aifs025_single":[21.2,16.8,21.1,19.9,19.7,21.1,18.7,22.3,24.8,25.9,25.1,23.4,26.1,27.5,28.6,null],"temperature_2m_min_ecmwf_aifs025_single":[16.4,12.3,10.8,13.4,16.2,16.2,14.3,13.1,14.6,15.0,14.4,18.1,19.3,20.4,20.6,null],"precipitation_sum_ecmwf_aifs025_single":[0.8,7.2,0.9,0.0,3.0,12.6,0.2,0.2,0.0,0.0,0.0,0.5,0.8,0.3,0.0,0.8],"precipitation_probability_max_ecmwf_aifs025_single":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"wind_speed_10m_max_ecmwf_aifs025_single":[16.9,18.6,11.7,9.0,15.9,21.8,13.5,7.3,6.9,11.5,10.1,9.0,9.5,5.4,10.5,null],"weather_code_ukmo_seamless":[3,3,3,3,51,51,51,null,null,null,null,null,null,null,null,null],"temperature_2m_max_ukmo_seamless":[22.2,18.7,22.2,22.7,25.3,22.8,16.0,null,null,null,null,null,null,null,null,null],"temperature_2m_min_ukmo_seamless":[16.0,14.4,11.9,14.7,18.6,14.3,12.6,null,null,null,null,null,null,null,null,null],"precipitation_sum_ukmo_seamless":[0.0,0.0,0.0,0.0,0.4,13.8,2.4,null,null,null,null,null,null,null,null,null],"precipitation_probability_max_ukmo_seamless":[0.0,22.0,0.0,11.0,72.0,78.0,23.0,6.0,17.0,10.0,null,null,null,null,null,null],"wind_speed_10m_max_ukmo_seamless":[15.3,16.5,10.9,10.8,10.2,18.0,12.8,null,null,null,null,null,null,null,null,null],"weather_code_cma_grapes_global":[2,51,2,2,51,null,null,null,null,null,null,null,null,null,null,null],"temperature_2m_max_cma_grapes_global":[20.6,16.7,19.6,20.1,21.1,null,null,null,null,null,null,null,null,null,null,null],"temperature_2m_min_cma_grapes_global":[15.8,13.4,9.9,12.5,17.2,null,null,null,null,null,null,null,null,null,null,null],"precipitation_sum_cma_grapes_global":[0.0,3.6,0.2,0.0,0.3,null,null,null,null,null,null,null,null,null,null,null],"precipitation_probability_max_cma_grapes_global":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"wind_speed_10m_max_cma_grapes_global":[21.9,21.3,12.3,10.3,14.2,null,null,null,null,null,null,null,null,null,null,null],"weather_code_icon_seamless":[3,51,3,3,3,3,51,null,null,null,null,null,null,null,null,null],"temperature_2m_max_icon_seamless":[21.2,16.6,20.1,17.7,16.8,18.2,14.7,null,null,null,null,null,null,null,null,null],"temperature_2m_min_icon_seamless":[16.0,12.0,11.3,14.1,15.9,14.4,10.4,null,null,null,null,null,null,null,null,null],"precipitation_sum_icon_seamless":[0.0,7.1,0.0,0.0,0.4,0.7,21.7,null,null,null,null,null,null,null,null,null],"precipitation_probability_max_icon_seamless":[6.5,81.5,3.0,4.0,49.0,59.0,61.0,null,null,null,null,null,null,null,null,null],"wind_speed_10m_max_icon_seamless":[12.8,10.2,9.1,4.5,5.8,15.9,10.3,null,null,null,null,null,null,null,null,null],"weather_code_meteofrance_seamless":[3,51,3,3,null,null,null,null,null,null,null,null,null,null,null,null],"temperature_2m_max_meteofrance_seamless":[20.6,19.1,20.9,21.5,null,null,null,null,null,null,null,null,null,null,null,null],"temperature_2m_min_meteofrance_seamless":[16.4,11.7,10.4,11.8,null,null,null,null,null,null,null,null,null,null,null,null],"precipitation_sum_meteofrance_seamless":[0.0,7.0,0.0,0.0,null,null,null,null,null,null,null,null,null,null,null,null],"precipitation_probability_max_meteofrance_seamless":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"wind_speed_10m_max_meteofrance_seamless":[22.4,25.1,14.3,12.5,null,null,null,null,null,null,null,null,null,null,null,null]};
@@ -214,8 +226,8 @@ async function fetchStaticForecastView(force=false){
   const daily=aggPoints(dailyList);
   const hourly=aggPoints(hourlyList);
   applyDaylightWeatherCodes(daily,hourly,daylightCutoff());
-  const view=fromOpenMeteo({daily:daily});
-  if(!view) throw new Error('自动同步数据不足');
+  const view=upcomingView(fromOpenMeteo({daily:daily}));
+  if(!view || !view.days.length) throw new Error('自动同步数据不足或没有未来日期');
   const ts=Date.parse(payload.fetchedAt);
   const age=Number.isFinite(ts)?Math.max(0,Math.round((Date.now()-ts)/60000)):null;
   view.updatedAt=Number.isFinite(ts)?ts:null;
@@ -262,7 +274,9 @@ async function fetchLive(options={}){
   if(!staticFallback){
     try{ staticFallback=await fetchStaticForecastView(options.forceDirect===true); }catch(e){}
   }
-  if(staticFallback && !options.forceDirect && !staticFallback.stale) return staticFallback;
+  // A freshly reloaded scheduled snapshot is already the newest published forecast.
+  // Do not bypass it with a browser-side API request that may time out or be blocked.
+  if(staticFallback && !staticFallback.stale) return staticFallback;
 
   // 优先使用同源服务端接口（本地开发/Node 部署）；Pages 静态站点没有此接口。
   let staleServer=null;
@@ -297,10 +311,10 @@ async function fetchLive(options={}){
     });
   }
   if(!d) throw new Error(LIVE_FETCH_ERROR || '数据源没响应');
-  const v=fromOpenMeteo({daily:d});
-  if(!v){
-    if(staticFallback) return Object.assign({},staticFallback,{stale:true,source:'scheduled-static',lastError:'实时数据不足'});
-    throw new Error('数据不足');
+  const v=upcomingView(fromOpenMeteo({daily:d}));
+  if(!v || !v.days.length){
+    if(staticFallback) return Object.assign({},staticFallback,{stale:true,source:'scheduled-static',lastError:'实时数据不足或没有未来日期'});
+    throw new Error('数据不足或没有未来日期');
   }
   v.updatedAt=Date.now();
   v.stale=false;
@@ -335,7 +349,13 @@ function applyForecastResult(v){
 async function boot(){
   const btn=document.getElementById('btnRecalc');
   // 先给出内置快照，避免页面空白；随后优先读取 Actions 自动同步的同源预报。
-  const built=fromOpenMeteo({daily:SNAP_RAW});
+  const built=upcomingView(fromOpenMeteo({daily:SNAP_RAW}));
+  const builtTs=Date.parse(SNAP_TIME.replace(' ','T')+'+08:00');
+  if(built){
+    built.updatedAt=Number.isFinite(builtTs)?builtTs:null;
+    built.ageMinutes=Number.isFinite(builtTs)?Math.max(0,Math.round((Date.now()-builtTs)/60000)):null;
+    built.stale=true;
+  }
   setUpdated('内置 '+SNAP_TIME);
   render(built || snapshotView());
   setStatus('warn','正在读取最近一次自动同步的预报…','自动同步');
@@ -382,12 +402,10 @@ async function boot(){
   }finally{ btn.disabled=false; refreshForecastProgressEstimate(); }
 }
 function snapshotFromCache(view, meta={}){
-  const days=view.days.map(d=>Object.assign({},d,{recs:d.recs||[],
-    outReason: d.outReason!=null? d.outReason : (d.ok?'':(d.rainy?'雨':'阴')),
-    loose: d.loose!=null? d.loose : (!d.rainy && d.popMed<40)}));
-  return {days:days,windows:buildWindows(days),src:'live',
+  const current=upcomingView(view);
+  return Object.assign({},current,{src:'live',
     updatedAt:Number.isFinite(meta.updatedAt)?meta.updatedAt:null,
-    stale:meta.stale===true,ageMinutes:Number.isFinite(meta.ageMinutes)?meta.ageMinutes:null};
+    stale:meta.stale===true,ageMinutes:Number.isFinite(meta.ageMinutes)?meta.ageMinutes:null});
 }
 if (document.getElementById('sRange')) {
   document.getElementById('btnRecalc').addEventListener('click',async function(){
