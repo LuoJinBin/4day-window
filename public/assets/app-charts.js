@@ -61,10 +61,11 @@ function renderTrend(view){
   const selected=typeof selectDisplayWindow==='function'?selectDisplayWindow(view.windows||[]):null;
   const highlight=selected && (selected.tier==='strict'||selected.tier==='loose')?selected.window:null;
   const parts=[];
+  const hasModelLine=days.some(day=>ecmwf(day)!=null);
   parts.push('<svg class="trend-svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="未来逐日最高温、最低温'
-    +(view.planner?'':'、ECMWF最高温')+'和降雨概率趋势">');
+    +(hasModelLine?'、ECMWF最高温':'')+'和降雨概率趋势">');
   parts.push('<title>未来逐日温度与降雨概率趋势</title><desc>柱形表示最大降雨概率，线条表示综合最高温、综合最低温'
-    +(view.planner?'':'和 ECMWF 最高温')+'。</desc>');
+    +(hasModelLine?'和 ECMWF 最高温':'')+'。</desc>');
   if(highlight){
     const si=days.findIndex(d=>d.date===highlight.start),ei=days.findIndex(d=>d.date===highlight.end);
     if(si>=0&&ei>=si) parts.push('<rect x="'+(left+si*step).toFixed(2)+'" y="'+top+'" width="'+((ei-si+1)*step).toFixed(2)+'" height="'+plotHeight+'" fill="rgba(22,99,111,.07)"/>');

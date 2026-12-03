@@ -47,6 +47,7 @@ let searchController;
 let detailController;
 let pendingQuery;
 let pendingSearch;
+let guangzhouModelCache;
 const storedForecasts = readStorage(sessionStorage, cacheKey, []);
 const cachedForecasts = new Map((Array.isArray(storedForecasts) ? storedForecasts : []).filter(entry =>
   Array.isArray(entry) && entry[1]?.payload));
@@ -403,7 +404,7 @@ async function runQuery() {
       updateCalendar(coverage.first, coverage.last);
     }
     const daily = coverage.daily;
-    renderHorizon(daily, location);
+    renderHorizon(daily, location, signal);
     const opts = { ...planOptions(coverage.first, coverage.last), ...temperatureLimits() };
     if (opts.period.preset !== 'all') {
       const lastSlot = selectedHours(today, opts.period, location.timezone).at(-1);
@@ -762,7 +763,7 @@ function renderPlan(plan, opts, context, { ranked, animate, comparison = false, 
   result.hidden = false;
 }
 
-function renderHorizon(daily, location) {
+function renderHorizon(daily, location, signal) {
   const panel = byId('forecastHorizon');
   const list = byId('horizonDays');
   const byDate = new Map(daily.data.map(row => [row.date, assessDay(row)]));
@@ -807,7 +808,34 @@ function renderHorizon(daily, location) {
   list.replaceChildren(...rows);
   panel.hidden = false;
   list.closest('.planner-horizon-scroll').scrollLeft = 0;
-  renderTrend({ days: all.map(day => ({ ...day, date: day.date.slice(5) })), planner: true });
+  const chart = { days: all.map(day => ({ ...day, date: day.date.slice(5) })), planner: true };
+  renderTrend(chart);
+  if (daily.scope === 'guangzhou-districts') addGuangzhouModelLine(chart, daily, signal);
+}
+
+async function addGuangzhouModelLine(chart, daily, signal) {
+  // The same public Guangzhou endpoint as the legacy view provides the
+  // four-district series. This supplemental line never blocks the main forecast.
+  try {
+    const key = daily.start + '/' + daily.end;
+    let report = guangzhouModelCache?.key === key && Date.now() - guangzhouModelCache.time < 300_000
+      ? guangzhouModelCache.report : null;
+    if (!report) {
+      report = await getJson(window.GZ_API_BASE || '/api/forecast', signal);
+      if (signal.aborted || report.stale || !Array.isArray(report.days)
+        || !Number.isFinite(Date.parse(report.updatedAt))) return;
+      guangzhouModelCache = { key, time: Date.now(), report };
+    }
+    if (signal.aborted || Math.abs(Date.parse(report.updatedAt) - Date.parse(daily.updatedAt)) > 90 * 60_000) return;
+    const values = new Map(report.days.flatMap(row => {
+      const model = row.recs?.find(source => source.p === 'ecmwf_ifs025' && Number.isFinite(source.hi));
+      return model ? [[row.date, model]] : [];
+    }));
+    for (const day of chart.days) if (values.has(day.date)) day.recs = [values.get(day.date)];
+    if (chart.days.some(day => day.recs?.length)) renderTrend(chart);
+  } catch {
+    // Keep the daily chart usable if the optional Guangzhou source is unavailable.
+  }
 }
 
 function numberRange(rows, index, unit, digits = 0) {
