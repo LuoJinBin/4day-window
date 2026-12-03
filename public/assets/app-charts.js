@@ -41,8 +41,9 @@ function renderTrend(view){
   const days=Array.isArray(view && view.days)? view.days:[];
   if(!days.length){ el.textContent='暂无趋势数据'; return; }
 
-  const width=Math.max(320,Math.min(1080,el.clientWidth || window.innerWidth-40));
-  const height=260,left=38,right=38,top=14,bottom=32;
+  const width=Math.max(view.overview?260:320,Math.min(1080,el.clientWidth || window.innerWidth-40));
+  const compact=view.overview&&width<520;
+  const height=compact?206:260,left=compact?29:38,right=compact?30:38,top=14,bottom=compact?26:32;
   const plotWidth=width-left-right,plotHeight=height-top-bottom,step=plotWidth/days.length;
   const x=i=>left+step*(i+0.5);
   const finite=days.flatMap(d=>[trendNumber(d.hi),trendNumber(d.lo)]).filter(v=>v!=null);
@@ -114,9 +115,9 @@ function renderTrend(view){
   });
   const ecPath=pathFor(ecmwfRead);
   if(ecPath) parts.push('<path class="trend-ecmwf" d="'+ecPath+'" fill="none" stroke="#8FA5A3" stroke-width="1.5" stroke-dasharray="3 4" stroke-linecap="round"/>');
-  const labelEvery=width<540?2:1;
+  const labelEvery=view.overview ? Math.max(1,Math.ceil((compact?46:53)/step)) : width<540?2:1;
   days.forEach((d,i)=>{
-    if(i%labelEvery!==0 && i!==days.length-1) return;
+    if(i!==days.length-1 && (i%labelEvery!==0 || (view.overview && i>0 && days.length-1-i <labelEvery/1.5))) return;
     parts.push('<text class="trend-axis" x="'+x(i).toFixed(2)+'" y="'+(height-9)+'" text-anchor="middle">'+escapeTrendText(d.date)+'</text>');
   });
   parts.push('</svg>');

@@ -140,29 +140,43 @@
 .planner-window #clearTemp { flex:none;border:0;background:transparent;padding:5px 0;min-height:32px;color:var(--planner-blue);font-size:.77rem; }
 .planner-window #clearTemp:hover { text-decoration:underline;text-underline-offset:3px; }
 
-/* Keep the whole available forecast readable without selecting a trip window. */
-.planner-horizon { margin-top:24px;padding:18px 17px 15px;border:1px solid #ccdae4;border-radius:10px;background:#fff;min-width:0; }
-.planner-horizon-head { display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between; }
-.planner-horizon h2 { color:#142c43;font-size:1.3rem;margin:0; }
-.planner-horizon h3 { margin:15px 0 4px;font-size:1.02rem; }
-.planner-horizon-head p,.planner-horizon-hint { color:#486378;font-size:.8rem;margin:3px 0; }
-.planner-horizon-scroll { max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#7c9fb6 #edf5f9; }
-.planner-horizon-scroll:focus-visible { outline:2px solid #20568d;outline-offset:2px; }
-.planner-horizon-track { min-width:max(100%,calc(var(--horizon-count,16)*76px)); }
-.planner-horizon-days { display:grid;grid-template-columns:repeat(var(--horizon-count,16),minmax(0,1fr));list-style:none;margin:6px 0 0;padding:0;border-bottom:1px solid #d4e1e9; }
-.planner-horizon-day { display:grid;align-content:start;gap:3px;min-width:0;border-top:3px solid #7494ac;border-inline-start:1px solid #e1eaf0;padding:6px 5px 8px;font-size:.69rem;line-height:1.35;color:#35516a; }
-.planner-horizon-day[data-weather=fair] { background:#edf6f0;border-top-color:#4f8d71; }
-.planner-horizon-day[data-weather=rain] { background:#edf4fa;border-top-color:#3374a6; }
-.planner-horizon-day[data-weather=missing] { background:#f3f5f6;border-top-color:#b0bcc4; }
-.planner-horizon-day time { font-size:.86rem;font-weight:750;color:#142c43;white-space:nowrap;font-variant-numeric:tabular-nums; }
-.planner-horizon-day time small { margin-inline-start:3px;color:#486378;font-size:.55rem; }
-.planner-horizon-weather { display:flex;align-items:center;gap:2px;word-break:normal; }
+/* Forecast overview: one continuous plot, full data one disclosure away. */
+.planner-horizon { margin-top:28px;padding:20px 23px 11px;border:1px solid #d4e1e9;border-radius:12px;background:#fff;min-width:0; }
+.planner-horizon-head { display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:4px 15px;margin-bottom:13px; }
+.planner-horizon h2 { color:#142c43;font-size:1.42rem;line-height:1.22;letter-spacing:-.02em;margin:2px 0 0; }
+.planner-horizon :is(.planner-horizon-kicker,.planner-horizon-updated,.planner-horizon-hint) { color:#486378;font-size:.8rem;margin:0; }
+.planner-horizon .planner-horizon-kicker { font-weight:650; }
+.planner-horizon #trendchart { width:100%;height:auto;padding:0; }
+.planner-horizon #trendchart .trend-svg { margin-top:5px; }
+.planner-horizon #trendchart .trend-legend { gap:6px 15px;font-size:.75rem; }
+.planner-horizon #trendchart .trend-grid { stroke:#dce7ee; }
+.planner-horizon #trendchart .trend-rainbar { fill:#dbe9f3; }
+.planner-horizon-details { border-top:1px solid #d9e5ec;margin-top:9px; }
+.planner-horizon-details > summary { display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:#174a77;font-weight:680;list-style:none; }
+.planner-horizon-details > summary::after,.planner-horizon-entry > summary::after { content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:end;margin-right:4px; }
+.planner-horizon-details > summary::after { margin-left:auto; }
+.planner-horizon-details[open] > summary::after,.planner-horizon-entry[open] > summary::after { transform:rotate(225deg); }
+.planner-horizon :is(.planner-horizon-details,.planner-horizon-entry) > summary::-webkit-details-marker { display:none; }
+.planner-horizon-details > summary small { font-size:.76rem;color:#486378;font-weight:500; }
+.planner-horizon-days { list-style:none;padding:0;margin:10px 0 4px;border-top:1px solid #e1eaf0; }
+.planner-horizon-day { border-bottom:1px solid #e1eaf0; }
+.planner-horizon-entry > summary { display:grid;grid-template-columns:.9fr 1.23fr 1fr .55fr 14px;align-items:center;gap:6px;min-height:43px;padding:5px 2px;color:#24465e;list-style:none;cursor:pointer;font-size:.86rem; }
+.planner-horizon-entry[open] > summary { background:#f4f8fb; }
+.planner-horizon-day time { color:#142c43;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.planner-horizon-day time small { margin-inline-start:5px;color:#486378;font-size:.68rem;font-weight:500; }
+.planner-horizon-weather { display:flex;align-items:center;gap:4px; }
 .planner-horizon-weather .planner-weather-icon { margin:0;width:19px;height:19px;flex-shrink:0;color:#26628e; }
 .planner-horizon-weather .planner-weather-icon[data-sky=clear] { color:#9f5122; }
-.planner-horizon-temp { font-size:.77rem;white-space:nowrap; }
-.planner-horizon-confidence { line-height:1.45; }
-.planner-horizon #trendchart { width:100%;height:auto; }
-@media(max-width:720px) { .planner-horizon { padding:12px 10px;margin-top:16px; } .planner-horizon h2 { font-size:1.1rem; } }
-@media(min-width:1120px) {
-  .planner-horizon-track { min-width:max(100%,calc(var(--horizon-count,16)*63px)); }
+.planner-horizon-temp,.planner-horizon-rain { white-space:nowrap;font-variant-numeric:tabular-nums; }
+.planner-horizon-rain { text-align:right;color:#1d609b; }
+.planner-horizon-dayinfo { display:flex;flex-wrap:wrap;gap:5px 14px;padding:7px 6px 10px;color:#486378;font-size:.77rem; }
+.planner-horizon #horizonModelNote { padding-top:5px;margin-bottom:4px; }
+.planner-horizon a { color:var(--planner-blue);text-underline-offset:3px; }
+@media(max-width:720px) {
+  .planner-horizon { padding:13px 10px 6px;margin-top:16px; }
+  .planner-horizon h2 { font-size:1.13rem; }
+  .planner-horizon-head { margin-bottom:9px; }
+  .planner-horizon #trendchart .trend-legend { gap:5px 10px;font-size:.68rem; }
+  .planner-horizon-entry > summary { font-size:.79rem; }
+  .planner-horizon-day time small { display:block;margin:0;line-height:1.1; }
 }

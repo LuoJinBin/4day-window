@@ -775,40 +775,43 @@ function renderHorizon(daily, location, signal) {
   const rows = all.map(day => {
     const cell = element('li', null, 'planner-horizon-day');
     cell.dataset.date = day.date;
-    cell.dataset.weather = !day.n ? 'missing' : day.severe || day.rainy ? 'rain' : day.ok ? 'fair' : 'mixed';
-    const date = element('time', day.date.slice(5));
+    const entry = element('details', null, 'planner-horizon-entry');
+    const summary = element('summary');
+    const date = element('time', day.date.slice(5).replace('-', '.'));
     date.dateTime = day.date;
-    if (day.date === daily.start) date.append(element('small', '今天'));
+    date.append(element('small', day.date === daily.start ? '今天' : weekdays[weekday(day.date)]));
     const weather = element('span', null, 'planner-horizon-weather');
     weather.append(weatherGlyph(day), element('span', day.n
       ? (day.severe || (day.rainy ? '有雨' : day.modal)) : '预报不足'));
-    cell.append(date, element('span', weekdays[weekday(day.date)], 'planner-horizon-week'),
-      weather, element('strong', temperature(day.lo, day.hi), 'planner-horizon-temp'),
-      element('span', '降雨中位 ' + percentage(day.popMed)),
-      element('span', '降雨最高 ' + percentage(day.popMax)));
+    const rain = element('span', percentage(day.popMax), 'planner-horizon-rain');
+    rain.setAttribute('aria-label', '最高降雨概率 ' + percentage(day.popMax));
+    summary.append(date, weather, element('strong', temperature(day.lo, day.hi), 'planner-horizon-temp'), rain);
+    const panel = element('div', null, 'planner-horizon-dayinfo');
+    panel.append(element('span', '降雨中位 ' + percentage(day.popMed)),
+      element('span', '最高降雨 ' + percentage(day.popMax)));
     if (day.n) {
       const sources = Number.isInteger(day.nOrg) ? day.nOrg + ' 家 / ' + day.n + ' 模式' : day.n + ' 个模式';
       const confidence = day.confText || ['低','低','中','高'][day.conf] || '未知';
-      cell.append(element('span', sources), element('span', '评分 ' + (Number.isFinite(day.score) ? Math.round(day.score) : '—')
-        + ' · 可信度 ' + confidence, 'planner-horizon-confidence'));
-      if (Number.isFinite(day.lead)) cell.append(element('span', day.lead <= 3 ? '短期' : day.lead <= 7 ? '中期' : day.lead <= 10 ? '趋势参考' : '远期 · 仅作趋势'));
-      if (day.mist) cell.append(element('small', '少数模式有零星小雨'));
+      panel.append(element('span', sources), element('span', '评分 ' + (Number.isFinite(day.score) ? Math.round(day.score) : '—')
+        + ' · 可信度 ' + confidence));
+      if (Number.isFinite(day.lead)) panel.append(element('span', day.lead <= 3 ? '短期' : day.lead <= 7 ? '中期' : '仅作趋势'));
+      if (day.mist) panel.append(element('span', '少数模式提示零星小雨'));
     } else {
-      cell.append(element('span', '暂无模式数据'));
+      panel.append(element('span', '暂无模式数据'));
     }
+    entry.append(summary,panel);
+    cell.append(entry);
     return cell;
   });
   const updated = localParts(Date.parse(daily.updatedAt), location.timezone);
-  byId('horizonRange').textContent = location.name + ' · ' + windowLabel({start:daily.start,end:daily.end}) + ' · 共 ' + all.length + ' 天'
-    + ' · ' + (daily.stale ? '缓存于 ' : '当地更新 ') + shortDate(updated.date) + ' ' + updated.time;
+  byId('horizonRange').textContent = location.name + ' · ' + windowLabel({start:daily.start,end:daily.end});
+  byId('horizonUpdated').textContent = (daily.stale ? '缓存于 ' : '当地更新 ') + shortDate(updated.date) + ' ' + updated.time;
+  byId('horizonCount').textContent = all.length + ' 天';
   panel.dataset.city = location.id;
   byId('horizonModelNote').hidden = daily.scope !== 'guangzhou-districts';
-  list.style.setProperty('--horizon-count', all.length);
-  list.parentElement.style.setProperty('--horizon-count', all.length);
   list.replaceChildren(...rows);
   panel.hidden = false;
-  list.closest('.planner-horizon-scroll').scrollLeft = 0;
-  const chart = { days: all.map(day => ({ ...day, date: day.date.slice(5) })), planner: true };
+  const chart = { days: all.map(day => ({ ...day, date: day.date.slice(5) })), planner: true, overview: true };
   renderTrend(chart);
   if (daily.scope === 'guangzhou-districts') addGuangzhouModelLine(chart, daily, signal);
 }
@@ -832,7 +835,10 @@ async function addGuangzhouModelLine(chart, daily, signal) {
       return model ? [[row.date, model]] : [];
     }));
     for (const day of chart.days) if (values.has(day.date)) day.recs = [values.get(day.date)];
-    if (chart.days.some(day => day.recs?.length)) renderTrend(chart);
+    if (chart.days.some(day => day.recs?.length)) {
+      byId('horizonModelNote').hidden = true;
+      renderTrend(chart);
+    }
   } catch {
     // Keep the daily chart usable if the optional Guangzhou source is unavailable.
   }
