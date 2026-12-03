@@ -18,7 +18,6 @@ const maxTemp = byId('maxTemp');
 const submit = byId('queryWeather');
 const status = byId('status');
 const result = byId('plannerResult');
-const evidence = byId('plannerEvidence');
 const detail = byId('hourDetails');
 const daySummary = byId('daySummary');
 const resultDays = byId('resultDays');
@@ -48,7 +47,6 @@ let searchController;
 let detailController;
 let pendingQuery;
 let pendingSearch;
-let chartDays = [];
 const storedForecasts = readStorage(sessionStorage, cacheKey, []);
 const cachedForecasts = new Map((Array.isArray(storedForecasts) ? storedForecasts : []).filter(entry =>
   Array.isArray(entry) && entry[1]?.payload));
@@ -286,7 +284,7 @@ function hideResults() {
   detail.hidden = true;
   detail.replaceChildren();
   result.hidden = true;
-  chartDays = [];
+  byId('forecastHorizon').hidden = true;
   TREND_VIEW = null;
   delete result.dataset.city;
   byId('trendchart').replaceChildren();
@@ -396,7 +394,6 @@ async function runQuery() {
   updateStatus('正在读取 ' + location.name + ' 的当地预报…', 'loading');
   submit.disabled = true;
   try {
-    const limits = temperatureLimits();
     if (!coverage || coverage.today !== today || coverage.daily.stale || Date.now() - coverage.fetched > 5 * 60_000) {
       const daily = await forecast('daily', location, today, null, signal);
       if (signal.aborted) return;
@@ -405,7 +402,9 @@ async function runQuery() {
       coverage = { daily, today, first: dates[0], last: dates[dates.length - 1], fetched: Date.now() };
       updateCalendar(coverage.first, coverage.last);
     }
-    const opts = { ...planOptions(coverage.first, coverage.last), ...limits };
+    const daily = coverage.daily;
+    renderHorizon(daily, location);
+    const opts = { ...planOptions(coverage.first, coverage.last), ...temperatureLimits() };
     if (opts.period.preset !== 'all') {
       const lastSlot = selectedHours(today, opts.period, location.timezone).at(-1);
       opts.elapsed = lastSlot && lastSlot.endStamp <= Date.now();
@@ -415,7 +414,6 @@ async function runQuery() {
         throw new Error('今天的所选时段已结束，请延长日期范围或减少出行天数。');
       }
     }
-    const daily = coverage.daily;
     let hourly = null;
     let indexed = null;
     let days = new Map(daily.data.map(raw => [raw.date, assessDay(raw)]));
@@ -760,19 +758,57 @@ function renderPlan(plan, opts, context, { ranked, animate, comparison = false, 
     : context.location.name + ' 按城市参考点分析。')
     + ' 使用六个预报模式，同一机构的模式合并参考。远期或部分时段可能只有少量模式有数据。';
   byId('guangzhouEvidence').hidden = context.daily.scope !== 'guangzhou-districts';
-  chartDays = [...context.days.values()].filter(day => day.date >= (manual ? current.start : opts.start) &&
-    day.date <= (manual ? current.end : opts.end)).map(day => ({ ...day, date: day.date.slice(5) }));
   result.dataset.city = context.location.id;
   result.hidden = false;
-  if (evidence.open) drawTrend();
 }
 
-function drawTrend() {
-  if (chartDays.length) renderTrend({ days: chartDays, planner: true });
+function renderHorizon(daily, location) {
+  const panel = byId('forecastHorizon');
+  const list = byId('horizonDays');
+  const byDate = new Map(daily.data.map(row => [row.date, assessDay(row)]));
+  const all = [];
+  for (let date = daily.start; date <= daily.end; date = addDays(date, 1)) {
+    all.push(byDate.get(date) || { date, n: 0 });
+  }
+  if (!all.length) return;
+  const rows = all.map(day => {
+    const cell = element('li', null, 'planner-horizon-day');
+    cell.dataset.date = day.date;
+    cell.dataset.weather = !day.n ? 'missing' : day.severe || day.rainy ? 'rain' : day.ok ? 'fair' : 'mixed';
+    const date = element('time', day.date.slice(5));
+    date.dateTime = day.date;
+    if (day.date === daily.start) date.append(element('small', '今天'));
+    const weather = element('span', null, 'planner-horizon-weather');
+    weather.append(weatherGlyph(day), element('span', day.n
+      ? (day.severe || (day.rainy ? '有雨' : day.modal)) : '预报不足'));
+    cell.append(date, element('span', weekdays[weekday(day.date)], 'planner-horizon-week'),
+      weather, element('strong', temperature(day.lo, day.hi), 'planner-horizon-temp'),
+      element('span', '降雨中位 ' + percentage(day.popMed)),
+      element('span', '降雨最高 ' + percentage(day.popMax)));
+    if (day.n) {
+      const sources = Number.isInteger(day.nOrg) ? day.nOrg + ' 家 / ' + day.n + ' 模式' : day.n + ' 个模式';
+      const confidence = day.confText || ['低','低','中','高'][day.conf] || '未知';
+      cell.append(element('span', sources), element('span', '评分 ' + (Number.isFinite(day.score) ? Math.round(day.score) : '—')
+        + ' · 可信度 ' + confidence, 'planner-horizon-confidence'));
+      if (Number.isFinite(day.lead)) cell.append(element('span', day.lead <= 3 ? '短期' : day.lead <= 7 ? '中期' : day.lead <= 10 ? '趋势参考' : '远期 · 仅作趋势'));
+      if (day.mist) cell.append(element('small', '少数模式有零星小雨'));
+    } else {
+      cell.append(element('span', '暂无模式数据'));
+    }
+    return cell;
+  });
+  const updated = localParts(Date.parse(daily.updatedAt), location.timezone);
+  byId('horizonRange').textContent = location.name + ' · ' + windowLabel({start:daily.start,end:daily.end}) + ' · 共 ' + all.length + ' 天'
+    + ' · ' + (daily.stale ? '缓存于 ' : '当地更新 ') + shortDate(updated.date) + ' ' + updated.time;
+  panel.dataset.city = location.id;
+  byId('horizonModelNote').hidden = daily.scope !== 'guangzhou-districts';
+  list.style.setProperty('--horizon-count', all.length);
+  list.parentElement.style.setProperty('--horizon-count', all.length);
+  list.replaceChildren(...rows);
+  panel.hidden = false;
+  list.closest('.planner-horizon-scroll').scrollLeft = 0;
+  renderTrend({ days: all.map(day => ({ ...day, date: day.date.slice(5) })), planner: true });
 }
-evidence.addEventListener('toggle', () => {
-  if (evidence.open && !result.hidden) drawTrend();
-});
 
 function numberRange(rows, index, unit, digits = 0) {
   const values = rows.map(row => row[index]).filter(Number.isFinite);

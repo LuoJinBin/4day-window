@@ -89,7 +89,7 @@ async function build() {
   const publishedHtml = await fs.readFile(path.join(OUTPUT, 'index.html'), 'utf8');
   for (const marker of [
     'id="cityInput"', 'id="startDate"', 'id="endDate"', 'id="tripDays"',
-    'id="tripPeriod"', 'id="minTemp"', 'id="maxTemp"', 'id="windowSwitch"', 'id="hourDetails"', 'value="workdays"', 'value="avoid"', 'value="any"',
+    'id="tripPeriod"', 'id="minTemp"', 'id="maxTemp"', 'id="windowSwitch"', 'id="hourDetails"', 'id="horizonDays"', 'id="trendchart"', 'value="workdays"', 'value="avoid"', 'value="any"',
     origin.origin + '/api/forecast', origin.origin + '/api/geocoding'
   ]) {
     if (!publishedHtml.includes(marker)) throw new Error('全球城市规划首页缺少必要内容：' + marker);

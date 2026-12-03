@@ -95,6 +95,7 @@ async function run(width,height,check){
       assert.match(await p.locator('#packingAdvice').innerText(),/洗衣机|预报/);
       await p.locator('#plannerEvidence>summary').click();
       await p.locator('#trendchart svg').first().waitFor();
+      assert.ok(await p.locator('#horizonDays li').count() >= 14);
       assert.ok(await p.locator('#guangzhouEvidence a').isVisible());
       console.log('✓',live?'真实接口':'固定数据',w,h,'日期对比、逐小时、衣物、趋势、尺寸');
       if(live&&w===390){
@@ -140,6 +141,8 @@ async function run(width,height,check){
         await waitText(p,'#formFeedback','最低气温不能高于最高');
         await p.locator('#minTemp').fill('');await p.locator('#maxTemp').fill('0');await apply(p);
         await waitText(p,'#formFeedback','符合气温条件');assert.equal(await p.locator('#plannerResult').isVisible(),false);
+        assert.ok(await p.locator('#forecastHorizon').isVisible());
+        assert.equal(await p.locator('#horizonDays li').count(),16);
         await p.getByText('自己选日期',{exact:true}).click();
         const start=p.locator('#startDate'),lo=await start.getAttribute('min');
         await start.fill(plus(lo,2));await apply(p);await p.locator('.planner-temp-status[data-match=no]').waitFor();

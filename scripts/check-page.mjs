@@ -99,7 +99,7 @@ for (const id of ['cityInput', 'cityResults', 'plannerForm', 'tripDays', 'startD
   'tripPeriod', 'startTime', 'endTime', 'weekend', 'queryWeather', 'plannerResult', 'hourDetails', 'trendchart']) {
   if (!plannerHtml.includes('id="' + id + '"')) fail.push('规划首页缺少 ' + id);
 }
-if (!plannerHtml.includes('type="module" src="./assets/planner.js"')) fail.push('缺少出行规划模块');
+if (!/type="module" src="\.\/assets\/planner\.js(?:\?[^"]*)?"/.test(plannerHtml)) fail.push('缺少出行规划模块');
 if (!/<details id="plannerEvidence"/.test(plannerHtml) || /<details[^>]+ open/.test(plannerHtml)) {
   fail.push('规划首页的数据依据应默认折叠');
 }

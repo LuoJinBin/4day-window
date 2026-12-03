@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f2f7fa">
   <title>晴窗 · 天气出行规划</title>
   <link rel="stylesheet" href="./assets/app.css?v=20261203-r6">
-  <link rel="stylesheet" href="./assets/planner-window.css?v=1">
+  <link rel="stylesheet" href="./assets/planner-window.css?v=2">
 </head>
 <body class="planner planner-fieldsite planner-window">
   <header class="planner-header">
@@ -129,7 +129,7 @@
       </section>
       <section class="planner-card planner-comparison" aria-labelledby="comparisonTitle">
         <div class="planner-compare-head">
-          <h2 id="comparisonTitle">逐日天气</h2>
+          <h2 id="comparisonTitle">行程内逐日天气</h2>
           <div id="windowSwitch" class="planner-window-switch" role="group" aria-label="对比出行日期" hidden></div>
         </div>
         <div class="planner-plot">
@@ -151,12 +151,27 @@
         <summary>查看数据依据</summary>
         <div class="planner-evidence-body">
           <p id="dataNote"></p>
-          <h2>温度与降雨趋势</h2>
-          <div class="chart" id="trendchart"></div>
           <p>天气预报由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供。周末偏好仅用于日期排序。</p>
           <p id="guangzhouEvidence" hidden><a href="./guangzhou.html">广州四天晴好窗口与原始预报视图</a></p>
         </div>
       </details>
+    </section>
+    <section id="forecastHorizon" class="planner-horizon" aria-labelledby="horizonTitle" hidden>
+      <header class="planner-horizon-head">
+        <h2 id="horizonTitle">逐日预报</h2>
+        <p id="horizonRange"></p>
+      </header>
+      <p class="planner-horizon-hint" id="horizonHint">这是目的地全天预报，不受行程条件筛选影响。窄屏可横向滑动，连续查看。</p>
+      <div class="planner-horizon-scroll" tabindex="0" role="region" aria-labelledby="horizonTitle" aria-describedby="horizonHint">
+        <div class="planner-horizon-track">
+          <ol id="horizonDays" class="planner-horizon-days"></ol>
+          <section aria-labelledby="horizonTrend">
+            <h3 id="horizonTrend">温度与降雨趋势</h3>
+            <div class="chart" id="trendchart"></div>
+          </section>
+        </div>
+      </div>
+      <p id="horizonModelNote" class="planner-horizon-hint" hidden>单独查看 <a href="./guangzhou.html#trendchart">广州 ECMWF 最高温曲线</a>。</p>
     </section>
   </main>
 
@@ -166,6 +181,6 @@
   </script>
   <script src="./assets/app-core.js?v=20261203"></script>
   <script src="./assets/app-charts.js"></script>
-  <script type="module" src="./assets/planner.js"></script>
+  <script type="module" src="./assets/planner.js?v=20261203-horizon"></script>
 </body>
 </html>

@@ -15,8 +15,9 @@ test('planner page loads the complete weather scoring dependencies without the l
       vm.runInContext(readPublic(file.split('?')[0]), ctx, { filename: file });
       continue;
     }
-    assert.equal(file, 'assets/planner.js');
-    const init = readPublic(file).match(/^const scoring = \{[^\n]+\};$/m);
+    const filename = file.split('?')[0];
+    assert.equal(filename, 'assets/planner.js');
+    const init = readPublic(filename).match(/^const scoring = \{[^\n]+\};$/m);
     assert.ok(init, 'connect this regression check to the real planner scoring initializer');
     scoring = vm.runInContext(init[0] + '\nscoring', ctx, { filename: file });
   }
