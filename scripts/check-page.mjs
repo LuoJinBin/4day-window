@@ -20,7 +20,7 @@ const pagesWorkflow = read('.github/workflows/pages.yml');
 const pagesFetcher = read('scripts/fetch-pages-forecast.mjs');
 
 // 1) app.js 语法
-for (const f of [...JSPARTS, 'planner.js', 'planner-calendar.js', 'planner-model.js']) {
+for (const f of [...JSPARTS, 'planner.js', 'planner-calendar.js', 'planner-data.js', 'planner-model.js']) {
   const chk = spawnSync(process.execPath, ['--check', path.join(root, 'public/assets', f)], { encoding: 'utf8' });
   if (chk.status !== 0) fail.push('public/assets/' + f + ' 语法错误: ' + chk.stderr.split('\n')[0]);
 }

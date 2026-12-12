@@ -1,5 +1,7 @@
 import { aggPoints, CODE, MDL } from '../src/core/logic.js';
 import { addDays, dateDistance, GUANGZHOU, localParts, validCity, validDate } from '../public/assets/planner-calendar.js';
+import { cityMatches } from '../public/assets/planner-data.js';
+import { severeWeather } from '../public/assets/planner-model.js';
 import { fetchForecast, requestOpenMeteo } from './openmeteo.js';
 
 const MINUTE = 60_000;
@@ -86,6 +88,11 @@ function cityFromResult(r) {
   };
 }
 
+function hazardCode(codes) {
+  const severe = codes.filter(code => severeWeather(code));
+  return severe.length ? Math.max(...severe) : null;
+}
+
 async function loadDaily(cfg, query, points, fetchImpl) {
   // Keep Guangzhou’s original four-point aggregation and daylight correction.
   const request = { ...cfg, points, timezone: query.timezone, startDate: query.start, endDate: query.end,
@@ -103,8 +110,10 @@ async function loadDaily(cfg, query, points, fetchImpl) {
   return {
     data: result.view.days.map(({ recs, ...day }, index) => ({
       ...day, date: result.rawDaily.time[index],
-      severeCode: query.guangzhou ? null : Math.max(-1, ...MODELS.map(model =>
-        result.rawDaily['weather_code_' + model]?.[index] ?? -1))
+      modal: day.n > 0 ? day.modal : null,
+      // Preserve an isolated thunderstorm, snow or freezing rain signal before
+      // four-point aggregation or a numerically higher ordinary shower masks it.
+      severeCode: hazardCode(result.pointCodes[index])
     })).filter(day => day.date >= query.start && day.date <= query.end),
     updatedAt: result.fetchedAt
   };
@@ -142,16 +151,17 @@ async function loadHourly(cfg, query, points, fetchImpl, now) {
       const base = HOURLY.map(name => aggregate[name + '_' + model]?.[i] ?? null);
       if (base[0] == null || base[1] == null) return null;
       // The legacy spatial aggregator reduces codes to four sky classes. Keep
-      // the most severe original code within the chosen class for hourly details.
+      // hazards from any point, or the strongest original code in the winning class.
       if (points.length > 1) {
-        const sameClass = rawPoints.map(raw => raw[codeKey]?.[i]).filter(code =>
-          code != null && hourlyClass(code) === hourlyClass(base[0]));
-        if (sameClass.length) base[0] = Math.max(...sameClass);
+        const original = rawPoints.map(raw => raw[codeKey]?.[i]).filter(Number.isFinite);
+        const sameClass = original.filter(code => hourlyClass(code) === hourlyClass(base[0]));
+        base[0] = hazardCode(original) ?? (sameClass.length ? Math.max(...sameClass) : base[0]);
       }
       // Open-Meteo precipitation is accumulated over the preceding hour.
       // The array represents the hour starting at this timestamp.
-      base[3] = aggregate['precipitation_' + model]?.[i + 1] ?? null;
-      base[4] = aggregate['precipitation_probability_' + model]?.[i + 1] ?? null;
+      const nextIsAdjacent = aggregate.time[i + 1] === epoch + 3600;
+      base[3] = nextIsAdjacent ? aggregate['precipitation_' + model]?.[i + 1] ?? null : null;
+      base[4] = nextIsAdjacent ? aggregate['precipitation_probability_' + model]?.[i + 1] ?? null : null;
       return base;
     });
     if (records.some(Boolean)) data.push([stamp, ...records]);
@@ -191,13 +201,13 @@ export function createPlannerService(cfg, { fetchImpl = fetch, now = Date.now } 
     async search(params) {
       const query = (params.get('q') || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
       if (!query || query.length > 80) throw requestError('请输入有效的城市名称');
-      const geocode = new URLSearchParams({ name: query, count: '15', language: 'zh', format: 'json' });
-      return geocodeCache(query.toLocaleLowerCase('en'), async () => {
+      return cityMatches(query, term => geocodeCache(term.toLocaleLowerCase('en'), async () => {
+        const geocode = new URLSearchParams({ name: term, count: '15', language: 'zh', format: 'json' });
         const data = await requestOpenMeteo('https://geocoding-api.open-meteo.com/v1/search?' + geocode, {
           fetchImpl, timeoutMs: 4500, attempts: 2
         });
         return { cities: (data.results || []).map(cityFromResult).filter(validCity) };
-      });
+      }));
     }
   };
 }

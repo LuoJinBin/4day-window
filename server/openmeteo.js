@@ -1,5 +1,5 @@
 import { aggPoints, fromOpenMeteo, MDL, applyDaylightWeatherCodes } from '../src/core/logic.js';
-import { addDays } from '../public/assets/planner-calendar.js';
+import { addDays, validDate } from '../public/assets/planner-calendar.js';
 
 const DAILY = [
   'weather_code',
@@ -102,7 +102,7 @@ export async function fetchForecast(cfg, { fetchImpl = fetch } = {}) {
       throw new Error('Open-Meteo 第 ' + (index + 1) + ' 个点位缺少有效日期序列');
     }
     for (let i = 0; i < daily.time.length; i += 1) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(daily.time[i])
+      if (!validDate(daily.time[i])
         || (i > 0 && daily.time[i] <= daily.time[i - 1])) {
         throw new Error('Open-Meteo 第 ' + (index + 1) + ' 个点位日期无效或未递增');
       }
@@ -110,6 +110,8 @@ export async function fetchForecast(cfg, { fetchImpl = fetch } = {}) {
   });
 
   // 多点合成一份，与浏览器端 getDaily -> aggPoints 完全一致。
+  const pointCodes = baseDates.map((_, i) =>
+    list.flatMap(point => Object.keys(MDL).map(model => point['weather_code_' + model]?.[i])).filter(Number.isFinite));
   const daily = aggPoints(list);
 
   // Hourly data is supplemental: if any point lacks it or timestamps disagree,
@@ -131,5 +133,5 @@ export async function fetchForecast(cfg, { fetchImpl = fetch } = {}) {
   const view = fromOpenMeteo({ daily }, cfg);
   if (!view || !view.days || !view.days.length) throw new Error('数据不足，无法生成日视图');
 
-  return { view, rawDaily: daily, fetchedAt: new Date().toISOString(), url };
+  return { view, rawDaily: daily, pointCodes, fetchedAt: new Date().toISOString(), url };
 }

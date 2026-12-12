@@ -3,32 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="查询全球城市逐小时天气，挑选更合适的连续出行日期。">
-  <meta name="theme-color" content="#f2f7fa">
+  <meta name="description" content="查询世界各地的天气，找出连续晴天，按出行时段和气温选择日期。">
+  <meta name="theme-color" content="#d9eafa">
   <title>晴窗 · 天气出行规划</title>
-  <link rel="stylesheet" href="./assets/app.css?v=20261203-r6">
-  <link rel="stylesheet" href="./assets/planner-window.css?v=3">
+  <link rel="stylesheet" href="./assets/planner-window.css?v=20261212-dry1">
 </head>
 <body class="planner planner-fieldsite planner-window">
-  <header class="planner-header">
-    <div class="planner-width">
-      <a class="planner-brand" href="./">
-        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 15h17M8 15a4 4 0 0 1 8 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        晴窗
-      </a>
-      <span>出行天气</span>
+  <header class="planner-hero">
+    <!-- Decorative local skyline, never a substitute for the weather forecast. -->
+    <div class="skyline" aria-hidden="true">
+      <svg class="panorama" viewBox="0 0 1560 430" fill="none">
+        <defs>
+          <linearGradient id="lake" x2="0" y2="1">
+            <stop stop-color="#87b5ca"/><stop offset=".2" stop-color="#a8cad7"/>
+            <stop offset="1" stop-color="#d6e7ec"/>
+          </linearGradient>
+          <linearGradient id="mist" x2="0" y2="1">
+            <stop stop-color="#6897b3"/><stop offset=".92" stop-color="#bdd5dd"/>
+          </linearGradient>
+          <linearGradient id="fade">
+            <stop stop-color="#fff" stop-opacity=".4"/><stop offset=".29" stop-color="#fff" stop-opacity=".08"/>
+            <stop offset=".43" stop-color="#fff" stop-opacity=".4"/><stop offset=".61" stop-color="#fff"/>
+          </linearGradient>
+          <linearGradient id="jade" x2=".1" y2="1">
+            <stop stop-color="#194b69"/><stop offset="1" stop-color="#4b839d"/>
+          </linearGradient>
+          <linearGradient id="facet">
+            <stop stop-color="#94bfce"/><stop offset=".42" stop-color="#77a8be"/>
+            <stop offset=".43" stop-color="#406e8b"/><stop offset="1" stop-color="#6993a8"/>
+          </linearGradient>
+          <linearGradient id="reflection">
+            <stop stop-color="#fff6e1" stop-opacity="0"/><stop offset=".61" stop-color="#fff2d5" stop-opacity=".71"/>
+            <stop offset=".91" stop-color="#fff2d5" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="plume">
+            <stop stop-color="#fff" stop-opacity="0"/><stop offset=".48" stop-color="#fff"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <mask id="distant"><path d="M0 0H1560V430H0Z" fill="url(#fade)"/></mask>
+          <clipPath id="waist"><path d="M1140 163Q1163 221 1135 331H1172Q1144 237 1167 163Z"/></clipPath>
+          <pattern id="lattice" width="8" height="17" patternUnits="userSpaceOnUse">
+            <path d="M0 0L8 17M8 0L0 17" stroke="#fff9e4" stroke-width=".78" opacity=".78"/>
+          </pattern>
+          <pattern id="glints" width="264" height="14" patternUnits="userSpaceOnUse">
+            <path d="M12 2H38M55 8H112M130 11H139M192 4H221M238 6H246" stroke="#f7fdff" stroke-linecap="round" opacity=".38"/>
+          </pattern>
+          <g id="gull">
+            <path d="M0 0Q7 -1 11 4Q15 -2 23 -2Q16 0 11 7Q7 2 0 0" fill="#355971"/>
+          </g>
+          <g id="skiff">
+            <path d="M19 0L2 33L19 30Z" fill="#fff9eb"/>
+            <path d="M21 9L32 30L21 30Z" fill="#f8ad75"/>
+            <path d="M20 0V35M0 35H38L33 39H5L0 35" stroke="#295371" fill="#295371"/>
+            <path d="M9 42H37M22 46H32" stroke="#577f99" stroke-linecap="round"/>
+          </g>
+        </defs>
+        <g class="cloud-drift" fill="url(#plume)">
+          <path opacity=".68" d="M610 112Q690 110 743 101T822 97Q841 95 873 100Q942 102 1070 116H741Z"/>
+          <path opacity=".56" d="M1200 91Q1287 90 1324 83Q1388 71 1439 82L1532 92Z"/>
+          <path opacity=".67" d="M853 203Q920 198 970 185Q999 181 1024 188Q1097 188 1154 203Z"/>
+          <path opacity=".42" d="M978 158Q1093 141 1145 159L1268 172H965Z"/>
+          <path opacity=".6" d="M1222 223C1276 212 1301 193 1346 202Q1379 179 1418 192Q1462 167 1522 183L1610 221Z"/>
+        </g>
+        <g class="sky-birds">
+          <use href="#gull" transform="translate(870 178) rotate(-9) scale(.89)"/>
+          <use href="#gull" transform="translate(909 161) rotate(15) scale(.62)"/>
+          <use href="#gull" transform="translate(951 172) rotate(3) scale(.42)"/>
+        </g>
+        <g mask="url(#distant)">
+          <path fill="url(#mist)" opacity=".47" d="M0 263L56 251L80 255L123 244L155 255L208 258L246 273L302 263L331 287L409 282L468 271L488 276L529 265L575 286L608 282L631 289L692 268L717 270L762 253L792 255L815 246L854 252L893 237L907 238L934 219L956 220L998 235L1021 234L1054 247L1092 242L1128 251L1180 247L1226 261L1258 255L1320 229L1352 228L1395 241L1446 226L1494 230L1557 201H1590V348H0Z"/>
+          <path fill="url(#mist)" opacity=".9" d="M0 246L38 241L69 251L96 249L138 262L161 261L193 276L226 281L254 297L284 298L326 312L419 310L526 281L563 280L589 270L642 285L692 280L748 291L783 281L828 276L864 264L883 266L913 277L956 280L987 265L1012 268L1034 254L1065 251L1113 237L1165 245L1203 263L1230 258L1283 280L1315 261L1345 265L1392 251L1438 234L1461 220L1482 221L1513 208L1564 212V348H0Z"/>
+          <path fill="#6294ae" opacity=".7" d="M0 277L36 263L62 273L112 274L165 292L212 297L279 309L332 306L410 312L535 315L611 302L650 304L733 291L760 299L806 290L832 296L877 284L916 287L969 293L1041 285L1099 289L1180 277L1240 292L1317 281L1391 250L1449 269L1491 245L1560 213V351H0Z"/>
+          <path fill="#5384a0" d="M0 279L92 294L126 302L180 303L214 314L321 325L449 326L621 323L761 314L792 308L835 313L887 307L971 319L1030 311L1083 308L1151 310L1234 297L1309 298L1398 262L1457 280L1523 249L1560 246V351H0Z"/>
+        </g>
+        <g id="destinationPhoto" class="canton">
+          <path fill="#82a8bb" d="M880 339V312H899V304H916V280H926V300H938V289H947V272H965V299H994V277H1003V269H1024V280H1050V286H1102V304H1135V299H1177V271H1199V302H1210V278H1236V265H1259V276H1271V294H1331V259H1354V280H1371V289H1441V339Z"/>
+          <path fill="url(#facet)" d="M974 330V245L982 242L988 245V248H995V330ZM1047 330V255H1062V330ZM1186 330V243L1193 239L1202 248V330Z"/>
+          <path fill="#50839f" d="M923 334V305H933V296H948V302H961V290H972V307H989V282H1001V317H1012V292H1034V267H1047V311H1054V291H1069V305H1093V278H1106V293H1119V312H1190V285H1216V306H1233V270H1243V316H1280V290H1292V305H1318V296H1329V314H1343V283H1350V306H1388V334Z"/>
+          <path fill="url(#facet)" d="M1007 325L1009 243L1015 230H1023L1029 251V325Z"/>
+          <path fill="#376683" d="M1017 230H1023L1029 251V325H1017Z"/>
+          <path fill="url(#facet)" d="M1071 330Q1068 263 1077 211L1087 207Q1097 260 1096 330Z"/>
+          <path fill="#2d5979" d="M1087 207Q1097 260 1096 330H1084Z"/>
+          <path fill="#6494ae" d="M1215 330Q1210 291 1211 251L1217 201L1230 205L1236 257L1234 330Z"/>
+          <path fill="#365f7a" d="M1217 201L1224 257L1221 330H1215Q1210 291 1211 251Z"/>
+          <path stroke="#c1dce4" d="M1222 214L1229 263L1227 318M1076 257L1075 316"/>
+          <path fill="#6590a5" d="M1254 330V227L1272 223L1279 226V330Z"/>
+          <path fill="#3c6480" d="M1272 223L1279 226V330H1272Z"/>
+          <path stroke="#bfd5d5" d="M1256 229V321M1260 228V321M1264 227V321M1268 226V321" stroke-opacity=".65"/>
+          <path fill="#4c7c98" d="M1294 331V264L1302 256H1314L1322 263V331Z"/>
+          <path fill="#345f7c" d="M1306 256H1314L1322 263V331H1306Z"/>
+          <g id="canton-tower">
+            <path d="M1154 95V164" stroke="#2b5777" stroke-width="2"/>
+            <path d="M1154 121V164" stroke="#356589" stroke-width="4"/>
+            <path d="M1154 142V167" stroke="#557fa0" stroke-width="7"/>
+            <path d="M1154 106V142" stroke="#f1bf9a" stroke-width="2" stroke-dasharray="5 4"/>
+            <path d="M1154 151L1166 161H1141Z" fill="#638da2"/>
+            <g clip-path="url(#waist)">
+              <path d="M1134 159H1174V333H1134Z" fill="url(#facet)"/>
+              <path d="M1134 159H1174V333H1134Z" fill="url(#lattice)"/>
+              <path d="M1141 164Q1163 230 1136 330M1166 164Q1144 230 1172 330" stroke="#335f7d" stroke-width="2"/>
+            </g>
+            <rect x="1139" y="160" width="29" height="5" rx="2.5" fill="#35617c"/>
+          </g>
+          <path fill="#396885" d="M887 336V325H919V314H945V323H982V317H993V326H1018V311H1031V317H1042V321H1070V312H1079V326H1097V319H1119V325H1192V307H1201V318H1229V311H1247V297H1259V311H1291V304H1328V309H1367V333Z"/>
+          <path fill="#eef3eb" d="M1017 329Q1051 295 1061 319L1068 330ZM1178 331L1192 311Q1198 324 1210 310L1216 331Z"/>
+          <path fill="url(#jade)" d="M659 343Q889 333 1007 329T1240 326Q1387 313 1409 302T1560 273V346Z"/>
+          <g fill="none" stroke="#396987" stroke-width="2.2">
+            <path d="M488 344Q631 323 760 334T980 332"/>
+            <path d="M542 340Q772 249 893 336M626 308L625 333M661 299L661 333M700 293V333M739 293V333M781 296V335M818 306V336M855 318V336"/>
+          </g>
+        </g>
+        <path d="M0 342H1560V431H0Z" fill="url(#lake)"/>
+        <path d="M0 343H1560V430H0Z" fill="url(#reflection)"/>
+        <path d="M0 343H1560V430H0Z" fill="url(#glints)"/>
+        <path opacity=".5" d="M0 315Q59 311 143 324L214 333L376 344L513 347L0 350Z" fill="#75a3b8"/>
+        <path d="M1560 292L1486 303L1426 318L1346 328L1300 340L1185 346L1560 346Z" fill="#335e78"/>
+        <use href="#skiff" transform="translate(966 330) scale(.72)"/>
+        <path d="M1200 351H1332M1040 358H1155M1143 365H1162M1041 376H1064M630 352H780" stroke="#dfecee" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
     </div>
-  </header>
-
-  <main class="planner-width">
-    <div class="planner-discovery">
+    <div class="planner-width">
+      <div class="planner-header">
+        <a class="planner-brand" href="./" aria-label="晴窗首页">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+            <path d="M3 25V15a13 13 0 0126 0v10M3 28h26M2 23h28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M8 20a8 8 0 0116 0" fill="#ef9046"/>
+          </svg>晴窗
+        </a>
+        <div class="forecast-sync">
+          <p id="status" class="planner-status" role="status" aria-live="polite" aria-atomic="true">正在读取当地预报…</p>
+          <button type="button" id="refreshForecast" title="重新查询" aria-label="重新查询天气">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.7 7M20 4v6h-6"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="planner-intro">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true"><path d="M19 9c0 4.1-7 11-7 11s-7-6.9-7-11a7 7 0 1114 0Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
-        <h1 id="localCity">广州</h1>
+        <h1><button type="button" data-edit="cityInput" aria-controls="plannerForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.2-8 11-8 11S4 14.2 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+          <span id="localCity">广州</span><span class="chevron"></span>
+        </button></h1>
         <p id="localDate"></p>
       </div>
+      <article id="bestWindow" class="planner-result" aria-label="行程建议" aria-live="polite" hidden></article>
+      <div class="forecast-pending"><h2>正在查找晴天…</h2><p>按目的地当地时间计算</p></div>
+      <noscript>请启用 JavaScript 以查询当地预报。</noscript>
+    </div>
+  </header>
+  <main class="planner-width">
+    <div class="planner-discovery">
+      <div class="planner-quick" role="group" aria-label="快速修改出行条件">
+        <button type="button" data-edit="tripDays" aria-controls="plannerForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 11h18M7 15h4"/></svg>
+          <span id="durationHeader">连续 4 天</span>
+        </button>
+        <button type="button" data-edit="tripPeriod" aria-controls="plannerForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+          <span id="periodHeader">全天</span>
+        </button>
+        <button type="button" data-edit="weekend" aria-controls="plannerForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="14" rx="3"/><path d="M8 6V4.8A1.8 1.8 0 0 1 9.8 3h4.4A1.8 1.8 0 0 1 16 4.8V6M3 12q9 4 18 0M12 13v2"/></svg>
+          <span id="weekendHeader">只选工作日</span>
+        </button>
+        <button type="button" data-edit="minTemp" aria-controls="plannerForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 13.2V5a3 3 0 0 1 6 0v8.2a5 5 0 1 1-6 0ZM12 9v8M18 5h2M18 9h2"/><circle cx="12" cy="17" r="1"/></svg>
+          <span id="temperatureHeader">气温不限</span>
+        </button>
+      </div>
       <details class="planner-card planner-controls planner-trip-editor">
-      <summary>城市与出行条件 <small id="temperatureHeader" hidden></small></summary>
+        <summary aria-label="城市与出行条件" title="城市与出行条件">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5M12 7h9M3 17h9M16 17h5"/><circle cx="10" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/></svg>
+          <span>全部条件</span>
+        </summary>
       <form id="plannerForm" novalidate>
         <div class="planner-city">
           <label for="cityInput">目的地</label>
@@ -107,33 +252,18 @@
       </details>
     </div>
 
-    <p id="status" class="planner-status" role="status" aria-live="polite" aria-atomic="true">正在读取当地预报…</p>
+    <div class="planner-weather-goal" role="group" aria-label="想找什么天气">
+      <button type="button" data-weather-goal="dry" aria-pressed="true">只要不下雨</button>
+      <button type="button" data-weather-goal="sunny" aria-pressed="false">只找晴天</button>
+    </div>
     <section id="plannerResult" aria-label="查询结果" hidden>
-      <section class="planner-hero" aria-label="行程建议">
-        <article id="bestWindow" class="planner-card planner-result" aria-live="polite"></article>
-        <figure id="destinationPhoto" hidden>
-          <img src="./assets/guangzhou-tim-wu.jpg" width="1280" height="853" alt="广州塔和珠江两岸的城市天际线">
-          <figcaption>广州塔 · 非实时影像<br><a href="https://commons.wikimedia.org/wiki/File:Canton_Tower_20241027.jpg" target="_blank" rel="noopener noreferrer">摄影：Tim Wu</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></figcaption>
-        </figure>
-        <div class="planner-atlas" id="destinationAtlas" aria-hidden="true" hidden>
-          <svg viewBox="0 0 520 280" preserveAspectRatio="xMidYMid slice" fill="none">
-            <defs><pattern id="atlas-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#7cabc1" stroke-opacity=".3"/></pattern></defs>
-            <path fill="url(#atlas-grid)" d="M0 0h520v280H0z"/>
-            <g stroke="#4c84a9" stroke-opacity=".46" stroke-width="1.3">
-              <path d="M-15 262C92 222 66 154 177 106S309 141 408 42s127-65 152-53M-20 280C98 237 108 179 184 129s144 26 239-70S521 9 565 11M-14 314C79 267 123 206 198 149s154 12 238-71 95-42 124-48M27 313c102-73 123-119 187-146s148-1 230-70 101-44 128-43M72 320c86-67 101-114 166-138s130-5 216-65 96-40 134-36M132 317c69-58 92-111 149-121s114-15 180-60 90-34 137-29M191 314c60-54 87-96 135-106s104-22 154-57 94-27 133-30"/>
-            </g>
-            <path d="M372 141v33m-16-17h32" stroke="#1b5279" stroke-width="1.5"/><circle cx="372" cy="157" r="6" stroke="#1b5279" stroke-width="1.5"/>
-          </svg>
-          <div><strong id="atlasCity"></strong><span id="atlasCoordinates"></span></div>
-        </div>
-      </section>
       <section class="planner-card planner-comparison" aria-labelledby="comparisonTitle">
         <div class="planner-compare-head">
-          <h2 id="comparisonTitle">行程内逐日天气</h2>
+          <div><h2 id="comparisonTitle">行程内逐日天气</h2><p id="comparisonNote" class="planner-help" hidden></p></div>
           <div id="windowSwitch" class="planner-window-switch" role="group" aria-label="对比出行日期" hidden></div>
         </div>
         <div class="planner-plot">
-          <div class="planner-rain-head"><div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div><p class="planner-help planner-hour-hint">点日期看小时预报</p></div>
+          <div class="planner-rain-head"><div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div><p class="planner-help planner-hour-hint">点日期查看逐小时天气</p></div>
           <div class="planner-days-scroll"><div id="resultDays" class="planner-days"></div></div>
           <div id="daySummary" class="planner-day-summary"></div>
           <div id="hourDetails" class="planner-hour-details" hidden></div>
@@ -144,14 +274,15 @@
         </details>
       </section>
       <details class="planner-card planner-packing">
-        <summary>最少携带衣物</summary>
+        <summary>行李清单</summary>
         <div id="packingAdvice"></div>
       </details>
       <details id="plannerEvidence" class="planner-card planner-evidence">
         <summary>查看数据依据</summary>
         <div class="planner-evidence-body">
           <p id="dataNote"></p>
-          <p>天气预报由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供。周末偏好仅用于日期排序。</p>
+          <p>天气预报由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供。“只选工作日”会排除周六、周日；“优先工作日”只影响排序。</p>
+          <div id="destinationAtlas" hidden><strong id="atlasCity"></strong> · <span id="atlasCoordinates"></span></div>
           <p id="guangzhouEvidence" hidden><a href="./guangzhou.html">广州四天晴好窗口与原始预报视图</a></p>
         </div>
       </details>
@@ -177,6 +308,6 @@
   </script>
   <script src="./assets/app-core.js?v=20261203"></script>
   <script src="./assets/app-charts.js?v=20261203-calm-v1"></script>
-  <script type="module" src="./assets/planner.js?v=20261203-calm-v1"></script>
+  <script type="module" src="./assets/planner.js?v=20261212-dry1"></script>
 </body>
 </html>

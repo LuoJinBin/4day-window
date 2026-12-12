@@ -9,10 +9,10 @@ const API_ORIGIN = 'https://guangzhou-4day-window.vercel.app';
 const ASSETS = [
   'app.css',
   'planner-window.css',
-  'guangzhou-tim-wu.jpg',
   'app-core.js',
   'app-charts.js',
   'planner-calendar.js',
+  'planner-data.js',
   'planner-model.js',
   'planner.js',
   // Keep the original Guangzhou-only view available at /guangzhou.html.

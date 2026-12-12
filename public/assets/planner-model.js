@@ -6,7 +6,7 @@ export const TIERS = {
 };
 
 export function weatherLabel(code) {
-  if (code == null) return '暂无预报';
+  if (!Number.isInteger(code) || code < 0 || code > 99) return '暂无预报';
   if (code <= 1) return '晴';
   if (code === 2) return '多云';
   if (code === 3) return '阴';
@@ -57,10 +57,10 @@ export function dayReasons(day) {
   if (day.severe) reasons.push('有预报提示' + day.severe);
   if (day.windRisk >= 35) reasons.push('部分预报风速较高');
   if (day.feelsMax >= 34 || day.hi >= 32) reasons.push('偏热');
-  if ((day.feelsMin ?? day.lo) < 10) reasons.push('偏冷');
+  if (Number.isFinite(day.feelsMin ?? day.lo) && (day.feelsMin ?? day.lo) < 10) reasons.push('偏冷');
   if (day.overcast) reasons.push('天空多为阴天');
   else if (day.cloud >= 80) reasons.push('云层较厚');
-  if (day.diverge) reasons.push('各家预报有分歧');
+  if (day.diverge) reasons.push(day.nOrg === 1 ? '同一机构的预报模式有分歧' : '各家预报有分歧');
   if (day.thin) reasons.push('只有一家机构有完整数据');
   if (!day.thin && day.conf < 2) reasons.push(day.lead > 7 ? '日期较远，预报容易变化' : '预报把握有限');
   return reasons;
@@ -68,7 +68,9 @@ export function dayReasons(day) {
 
 export function assessDay(raw) {
   const day = { ...raw, severe: severeWeather(raw.severeCode), windRisk: raw.wind };
-  if (day.severe) {
+  if (!day.n) day.modal = '暂无预报';
+  if (day.overcast || day.modal === '阴') day.ok = false;
+  if (!day.n || day.severe || day.rainy) {
     day.ok = false;
     day.loose = false;
     day.trend = false;
@@ -217,19 +219,44 @@ export function recommendPacking(dailyData, departure, length) {
   };
 }
 
+// A dry cloudy day can meet the historical outdoor rating. It must never
+// count towards consecutive *sunny* days, even with a higher numeric score.
+export function sunnyDay(day) {
+  if (!(day.n > 0 && day.ok && day.modal === '晴') || day.overcast || day.rainy || day.severe) return false;
+  const votes = day.orgs?.filter(org => Number.isFinite(org.w) && org.w > 0) || [];
+  if (!votes.length) return true;
+  const clearWeight = votes.reduce((sum, org) => sum + (org.cat === '晴' ? org.w : 0), 0);
+  return clearWeight > votes.reduce((sum, org) => sum + org.w, 0) / 2;
+}
+
+// Require a dry rain-amount signal; clouds alone never rule out a trip.
+export function dryDay(day) {
+  return day.n > 0 && Number.isFinite(day.mmMed) && day.mmMed >= 0 && day.mmMed < 0.1 &&
+    !day.rainy && !day.mist && !day.severe && !/雨|雪/.test(day.modal || '') &&
+    (!Number.isFinite(day.popMax) || day.popMax < 30);
+}
+
+function dryData(day, minAgencies) {
+  return day.nOrg >= minAgencies && Number.isFinite(day.lead) && day.lead <= 7 &&
+    Number.isFinite(day.mmMed) && Number.isFinite(day.popMax);
+}
+
 export function makeWindow(start, length, days) {
   const selected = Array.from({ length }, (_, i) => {
     const date = addDays(start, i);
     return days.get(date) || { date, n: 0, reasons: ['没有该日期的预报'] };
   });
   const complete = selected.every(day => day.n > 0);
-  const bad = selected.filter(day => !day.ok).length;
+  const bad = selected.filter(day => !day.ok || day.overcast || day.modal === '阴' || day.rainy || day.severe).length;
+  const sunnyDays = selected.filter(sunnyDay).length;
+  const allDry = complete && selected.every(dryDay);
+  const dryConfidence = allDry ? (selected.every(day => dryData(day, 2)) ? 2 : 1) : 0;
   const end = addDays(start, length - 1);
   const tier = !complete ? 'unavailable' : !bad ? 'strict' : selected.every(day => day.loose) ? 'loose'
     : selected.every(day => day.trend || (day.thin && !day.rainy && !day.severe) ||
       (day.overcast && !day.rainy && !day.severe && day.conf < 2)) ? 'trend' : 'unsuitable';
   return {
-    start, end, tier, days: selected, bad,
+    start, end, tier, days: selected, bad, sunnyDays, allSunny: complete && sunnyDays === length, allDry, dryConfidence,
     wk: selected.filter(day => [0, 6].includes(weekday(day.date))).length,
     score: complete ? 0.55 * average(selected.map(day => day.score)) +
       0.45 * Math.min(...selected.map(day => day.score)) - 1.5 * bad : null
@@ -240,7 +267,8 @@ export function rankWindows(windows, preference, scoring) {
   const tiers = Object.keys(TIERS);
   const ranked = [];
   for (const tier of tiers) {
-    const pool = windows.filter(window => window.tier === tier);
+    const pool = windows.filter(window => window.tier === tier &&
+      (preference !== 'workdays' || window.wk === 0));
     pool.sort((a, b) => {
       if (preference === 'avoid' && a.wk !== b.wk) return a.wk - b.wk;
       const scoreDelta = (b.score ?? -Infinity) - (a.score ?? -Infinity);
@@ -249,6 +277,7 @@ export function rankWindows(windows, preference, scoring) {
     if (preference === 'workdays' && tier !== 'unavailable') {
       while (pool.length) {
         const preferred = scoring.rankTripWindows(pool);
+        if (!preferred || !pool.includes(preferred)) break;
         ranked.push(preferred);
         pool.splice(pool.indexOf(preferred), 1);
       }
@@ -256,7 +285,14 @@ export function rankWindows(windows, preference, scoring) {
       ranked.push(...pool);
     }
   }
-  return ranked;
+  // Stable partition within the strict tier; weather eligibility and scores
+  // are unchanged. Respect the explicit weekday-first option.
+  return ranked.sort((a, b) => {
+    if (a.tier !== b.tier) return tiers.indexOf(a.tier) - tiers.indexOf(b.tier);
+    if (a.tier !== 'strict') return 0;
+    if (preference === 'avoid' && a.wk !== b.wk) return a.wk - b.wk;
+    return Number(!!b.allSunny) - Number(!!a.allSunny);
+  });
 }
 
 function temperatureMismatches(window, minTemp, maxTemp) {
@@ -273,8 +309,25 @@ function temperatureMismatches(window, minTemp, maxTemp) {
   });
 }
 
+// Structural limits from metrics(): no possible weather votes can overcome
+// fewer than three agencies or a lead beyond seven days. A real disagreement
+// may lower confidence too, but is evidence about the weather, not missing data.
+function confirmationCoverage(windows, goal) {
+  const complete = windows.filter(window => window.tier !== 'unavailable');
+  const min = goal === 'dry' ? 2 : 3;
+  const assessable = complete.filter(window => window.days.every(day => goal === 'dry'
+    ? dryData(day, min) : day.nOrg >= min && Number.isFinite(day.lead) && day.lead <= 7));
+  return {
+    count: assessable.length, total: windows.length,
+    first: assessable[0] ?? null,
+    lastEnd: assessable.map(window => window.end).sort().at(-1) ?? null,
+    tooFar: complete.some(window => window.days.some(day => day.lead > 7)),
+    tooFew: complete.some(window => window.days.some(day => day.nOrg < min))
+  };
+}
+
 export function evaluatePlan({
-  days, start, end, length, mode, preference, coverageStart, coverageEnd, earliest, minTemp, maxTemp
+  days, start, end, length, mode, preference, coverageStart, coverageEnd, earliest, minTemp, maxTemp, goal = 'sunny'
 }, scoring) {
   const candidates = [];
   const first = mode === 'manual' ? coverageStart : start;
@@ -293,18 +346,38 @@ export function evaluatePlan({
     ? eligibleCandidates.filter(window => !temperatureMismatches(window, minTemp, maxTemp).length)
     : eligibleCandidates;
   const windows = rankWindows(matching, preference, scoring);
+  if (goal === 'dry') {
+    // Qualified near-term windows first; then plausible but unconfirmed dry trends.
+    // Unchanged weekday and weather preferences break ties.
+    windows.sort((a, b) => b.dryConfidence - a.dryConfidence);
+  }
+  const completeCount = windows.filter(window => window.tier !== 'unavailable').length;
+  const lastValidDate = [...days.values()].filter(day => day.n > 0 && day.date >= from && day.date <= to)
+    .map(day => day.date).sort().at(-1) ?? null;
+  const coverage = { lastValidDate, completeCount, candidateCount: eligibleCandidates.length,
+    sunnyCount: windows.filter(window => window.allSunny).length };
+
   if (mode === 'auto') return {
+    ...coverage,
+    confirmation: confirmationCoverage(windows, goal),
     current: windows[0] || null,
+    weekendExcluded: candidates.length > 0 && !eligibleCandidates.length,
+    temperatureMissing: temperatureActive && eligibleCandidates.length > 0 && eligibleCandidates.every(window =>
+      temperatureMismatches(window, minTemp, maxTemp).some(day => day.missing)),
     alternatives: windows.slice(1),
     temperatureExcluded: temperatureActive && eligibleCandidates.length > 0 && matching.length === 0
   };
   const chosen = makeWindow(start, length, days);
   const tiers = Object.keys(TIERS);
   const nearby = windows.filter(window => window.start !== start && window.tier !== 'unavailable' &&
-    (tiers.indexOf(window.tier) < tiers.indexOf(chosen.tier) ||
-      (window.tier === chosen.tier && window.score >= chosen.score + 5)));
+    (goal === 'dry' && window.dryConfidence !== chosen.dryConfidence
+      ? window.dryConfidence > chosen.dryConfidence
+      : tiers.indexOf(window.tier) < tiers.indexOf(chosen.tier) ||
+        (window.tier === chosen.tier && window.score >= chosen.score + 5)));
   nearby.sort((a, b) => Math.abs(dateDistance(start, a.start)) - Math.abs(dateDistance(start, b.start)));
   return {
+    ...coverage,
+    confirmation: confirmationCoverage([chosen], goal),
     current: chosen,
     alternatives: nearby,
     temperatureMismatches: temperatureMismatches(chosen, minTemp, maxTemp)

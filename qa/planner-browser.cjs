@@ -8,14 +8,17 @@ const live = process.argv.includes('--live'), pages = process.argv.includes('--p
 const output = process.env.QINGCHUANG_SCREENSHOTS;
 const plus = (day,n) => new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
 const tokyo = {id:'1850147',name:'东京',region:'东京都',country:'日本',latitude:35.6895,longitude:139.6917,timezone:'Asia/Tokyo'};
-function payload(p) {
+function payload(p, scenario) {
   const start=p.get('start'), end=p.get('end')??plus(start,15), timezone=p.get('timezone');
   const latitude=Number(p.get('latitude')),longitude=Number(p.get('longitude')),data=[];
   if(p.get('kind')==='daily') {
     for(let date=start,i=0;date<=end;date=plus(date,1),i++) {
-      const rainy=i%6===2;
-      data.push({date,n:3,lo:16+i%4,hi:24+i%4,modal:rainy?'雨':'晴',rainy,loose:!rainy,ok:!rainy,
+      const rainy=scenario?.forceRain || !scenario?.cloudy && i%6===2;
+      data.push({date,n:3,nOrg:3,lo:16+i%4,hi:24+i%4,modal:rainy?'雨':scenario?.cloudy?'多云':'晴',rainy,loose:!rainy,ok:!rainy,
         trend:!rainy,score:rainy?32:95-i,popMax:rainy?80:12+i*2,conf:3,lead:i,mmMed:rainy?9:0,wind:9,cloud:rainy?90:15});
+      if (i >= scenario?.thinFrom) Object.assign(data.at(-1), {
+        n:1, nOrg:1, thin:true, modal:'晴', rainy:false, loose:false, ok:false, trend:true, conf:0, mmMed:0, popMax:0
+      });
     }
   } else {
     for(let t=Date.parse(start+'T00:00:00Z')-14*3600000;t<=Date.parse(end+'T00:00:00Z')+48*3600000;t+=3600000) {
@@ -26,9 +29,13 @@ function payload(p) {
   return {start,end,timezone,latitude,longitude,scope:latitude===23.129?'guangzhou-districts':'city',
     updatedAt:new Date().toISOString(),models:['ecmwf_ifs025','ukmo_seamless','gfs_seamless'],data};
 }
-async function setup(browser,width,height) {
+async function setup(browser,width,height,fresh) {
   const p=await browser.newPage({viewport:{width,height},locale:'zh-CN'});
   p.setDefaultTimeout(11000);
+  if(!fresh) await p.addInitScript(()=>{
+    const k='qingchuang.preferences.v1';
+    if(!localStorage.getItem(k)) localStorage.setItem(k,JSON.stringify({weatherGoal:'sunny'}));
+  });
   const state={requests:[],errors:[],fail:'',wrong:false};
   p.on('pageerror',e=>state.errors.push(e.message));
   if(!live) {
@@ -37,7 +44,7 @@ async function setup(browser,width,height) {
       const req=new URL(r.request().url()).searchParams;
       state.requests.push(req);
       if(req.get('kind')===state.fail)return r.fulfill({status:503,json:{error:'天气服务暂不可用'}});
-      const data=payload(req); if(state.wrong)data.timezone='UTC';
+      const data=payload(req,state); if(state.wrong)data.timezone='UTC';
       return r.fulfill({json:data});
     });
   }
@@ -59,9 +66,9 @@ async function launch(){
   const args=process.env.CHROMIUM_ARGS ? JSON.parse(process.env.CHROMIUM_ARGS) : [];
   return chromium.launch({executablePath:bin,args});
 }
-async function run(width,height,check){
+async function run(width,height,check,fresh=false){
   const browser=await launch();
-  try{const [p,s]=await setup(browser,width,height);await check(p,s);assert.deepEqual(s.errors,[]);}
+  try{const [p,s]=await setup(browser,width,height,fresh);await check(p,s);assert.deepEqual(s.errors,[]);}
   finally{await browser.close();}
 }
 (async()=>{
@@ -69,11 +76,11 @@ async function run(width,height,check){
       await p.goto(base); await ready(p); await noOverflow(p);
       assert.equal(await days(p).count(),4);
       assert.ok(await p.locator('#destinationPhoto').isVisible());
-      await p.locator('#destinationPhoto img').evaluate(img=>img.decode());
+      assert.ok(await p.locator('#destinationPhoto path').count() > 0, '广州天际线已渲染');
       if(live) assert.match(await p.locator('#status').innerText(),/获取的预报/);
       await shot(p,(live?'live-':'fixture-')+w);
       if(!live||await tabs(p).count()>1){
-        const range=p.locator('.planner-window-dates');
+        const range=p.locator('#windowSwitch button[aria-pressed=true]');
         const initial=await range.innerText(), start=await p.locator('#startDate').inputValue();
         const requests=s.requests.length;
         await tabs(p).nth(1).click();
@@ -101,10 +108,10 @@ async function run(width,height,check){
       if(live&&w===390){
         await open(p);
         await p.locator('#minTemp').fill('-60');await p.locator('#maxTemp').fill('60');await apply(p);
-        await p.locator('.planner-temp-status[data-match=yes]').waitFor();
+        await waitText(p,'#temperatureHeader','60');
         await open(p);await p.locator('#cityShortcuts').getByRole('button',{name:'北京',exact:true}).click();
         await p.waitForFunction(()=>document.querySelector('#plannerResult:not([hidden])')?.dataset.city==='1816670',{},{timeout:35000});
-        assert.ok(await p.locator('#destinationAtlas').isVisible());
+        assert.match(await p.locator('#localCity').innerText(),/北京/);
         assert.equal(await p.locator('#destinationPhoto').isVisible(),false);
         console.log('✓ 真实气温筛选及跨城');
       }
@@ -156,14 +163,17 @@ async function run(width,height,check){
         console.log('✓ 气温倒置、单边0℃无结果、手选不改期、过去日期拒绝');
       });
       await run(900,800,async(p,s)=>{
-        s.fail='daily';await p.goto(base);await waitText(p,'#status','天气服务暂不可用');
-        s.fail='';s.wrong=true;await open(p);await apply(p);await waitText(p,'#status','预报与本次查询条件不一致');
+        s.fail='daily';await p.goto(base);await waitText(p,'#formFeedback','天气服务暂不可用');
+        s.fail='';s.wrong=true;await open(p);await apply(p);await waitText(p,'#formFeedback','预报与本次查询条件不一致');
         s.wrong=false;await apply(p);await ready(p);
         s.fail='hourly';await days(p).first().click();await waitText(p,'#hourDetails','天气服务暂不可用');
         s.fail='';await p.locator('#hourDetails').getByRole('button',{name:'重试'}).click();await p.locator('#hourDetails table').waitFor();
+        const before = s.requests.length;
+        s.fail='daily';await p.locator('#refreshForecast').click();await waitText(p,'#status','旧预报');await ready(p);
+        assert.ok(s.requests.length > before, '手动刷新真的重新请求接口');
         await p.evaluate(()=>{const k='qingchuang.forecasts.v1',c=JSON.parse(sessionStorage.getItem(k));c.forEach(r=>r[1].saved=0);sessionStorage.setItem(k,JSON.stringify(c));});
         s.fail='daily';await p.reload();await ready(p);await waitText(p,'#status','旧预报');
-        console.log('✓ 503恢复、拒绝错配、逐小时重试、标出缓存预报');
+        console.log('✓ 503恢复、拒绝错配、逐小时重试、手动刷新失败保留并标记旧预报');
       });
       await run(390,844,async(p)=>{
         await p.goto(base);await ready(p); await tabs(p).nth(1).click();
@@ -177,6 +187,50 @@ async function run(width,height,check){
         await ready(p);assert.ok(await p.locator('input[name=mode][value=manual]').isChecked());
         console.log('✓ 日期动效、减少动态效果、对比转为手动');
       });
+      await run(390,844,async (p,s)=>{
+        s.cloudy=true;await p.goto(base);await ready(p);
+        const verdict=await p.locator('#bestWindow').innerText();
+        assert.match(verdict,/(没有|未找到|暂未|未见|无|等不到).{0,20}(晴天|晴窗|放晴|连晴)/s);
+        await p.locator('button[data-edit=minTemp]').click();
+        assert.equal(await p.evaluate(()=>document.activeElement?.id),'minTemp');
+        assert.ok(await p.locator('#minTemp').isVisible());
+        console.log('✓ 全多云不标成连续晴天，手机快捷气温筛选可用');
+      });
+      await run(390,844,async(p,s)=>{
+        // A distant comparison ranks above a near-term rainy trip, but does not explain the verdict.
+        s.thinFrom=4;await p.goto(base);await ready(p);await open(p);
+        await p.locator('.planner-advanced summary').click();
+        await p.locator('#weekend').selectOption('any');await apply(p);await ready(p);
+        await waitText(p,'.planner-result-summary','有降雨风险');
+        const summary=await p.locator('.planner-result-summary').innerText();
+        assert.match(summary,/仅 .* 可判断，.*预报可查至/s);
+        assert.match(await p.locator('.planner-result-details p').textContent(),/有明显降雨风险/);
+        await noOverflow(p);
+        s.thinFrom=0;await p.locator('#refreshForecast').click();
+        await waitText(p,'#bestWindow','暂不能确认连晴');
+        assert.match(await p.locator('.planner-result-summary').innerText(),/机构不足/);
+        assert.match(await p.locator('#comparisonNote').innerText(),/仅 1 家机构/);
+        assert.equal(await p.locator('.planner-hero').getAttribute('data-sunny'),'false');
+        console.log('✓ 可判断范围独立于预报可查范围，单机构远期不误判为连晴');
+      });
+      await run(390,844,async(p,s)=>{
+        s.cloudy=true;await p.goto(base);await ready(p);
+        assert.equal(await p.getByRole('button',{name:'只要不下雨'}).getAttribute('aria-pressed'),'true');
+        await waitText(p,'#bestWindow','预计 4 天无雨');
+        assert.match(await days(p).first().innerText(),/多云/);
+        await p.getByRole('button',{name:'只找晴天'}).click();
+        await waitText(p,'#bestWindow','暂未见 4 天连晴');
+        await p.reload();await ready(p);
+        assert.equal(await p.getByRole('button',{name:'只找晴天'}).getAttribute('aria-pressed'),'true');
+        await p.getByRole('button',{name:'只要不下雨'}).click();
+        await waitText(p,'#bestWindow','预计 4 天无雨');
+        s.thinFrom=0;await p.locator('#refreshForecast').click();
+        await waitText(p,'#bestWindow','可能无雨，先作备选');
+        s.thinFrom=undefined;s.forceRain=true;await p.locator('#refreshForecast').click();
+        await waitText(p,'#bestWindow','暂未见 4 天无雨');
+        await noOverflow(p);
+        console.log('✓ 默认无雨模式、云天放行、切换与偏好保留；远期仅供参考，雨天不推荐');
+      },true);
       if(pages){
         await run(1024,768,async p=>{
           await p.goto(new URL('guangzhou.html',base).href);

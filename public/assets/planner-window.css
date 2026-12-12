@@ -1,182 +1,407 @@
-/* The main planner only. The Guangzhou evidence page uses the shared stylesheet unchanged. */
-.planner-window {
-  --planner-ink:#142c43; --planner-muted:#486378; --planner-blue:#164b83;
-  --planner-line:#d4e1e9; --planner-blue-soft:#e1edf7; --planner-paper:#f2f7fa; --planner-input:#fff;
-  --window-ease:cubic-bezier(.16,1,.3,1);
-  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+/* The planner is self-contained; the four-district view keeps its own app.css. */
+:root {
+  --ink:#122f46; --muted:#51697b; --blue:#166599; --sky:#edf5fa;
+  --line:#dce7ed; --paper:#f4f8fb; --accent:#124a6d;
+  --ease:cubic-bezier(.18,.83,.32,1);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  color:var(--ink); background:var(--paper); -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%;
 }
-.planner-window ::selection { background:#c8e2f1;color:#172d42; }
-.planner-window .planner-width { width:min(calc(100% - 88px),1060px); }
-.planner-window .planner-header { background:#f8fbfd;border-bottom:1px solid var(--planner-line); }
-.planner-window .planner-header .planner-width { min-height:60px;border:0; }
-.planner-window .planner-brand svg { color:#1d609b; }
-.planner-window main { padding-bottom:32px; }
-.planner-window .planner-discovery { position:relative;align-items:center;padding:21px 0 0;gap:7px 12px; }
-.planner-window .planner-intro { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:3px 8px;min-width:0; }
-.planner-window .planner-intro svg { color:#23639b;flex-shrink:0; }
-.planner-window .planner-intro h1 { font-size:1rem;letter-spacing:0;overflow-wrap:anywhere; }
-.planner-window .planner-intro p { margin:0;font-size:.77rem; }
-.planner-window .planner-trip-editor[open] { flex:0 0 auto;border:0; }
-.planner-window .planner-trip-editor > summary {
-  display:block;list-style:none;margin:0;background:#fff;color:#174a77;border:1px solid #8faabd;
-  padding:8px 10px;border-radius:6px;min-height:37px;max-width:100%;font-size:.88rem;
+*,*::before,*::after { box-sizing:border-box; }
+[hidden] { display:none!important; }
+body,h1,h2,h3,p,fieldset,figure,ul,ol { margin:0; }
+fieldset,legend,ul,ol { padding:0; border:none; min-width:0; }
+button,input,select { font:inherit; color:inherit; border:0; background:none; padding:0; }
+button,select,summary { cursor:pointer; }
+button,summary { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+button:disabled { cursor:progress; opacity:.63; }
+:focus-visible,.planner-segments input:focus-visible + span { outline:3px solid #2480b9; outline-offset:3px; }
+::selection { background:#95c9ed; color:#10293e; }
+a { color:var(--blue); text-underline-offset:3px; }
+summary { list-style:none; }
+summary::-webkit-details-marker { display:none; }
+summary::after,.chevron {
+  content:""; display:inline-block; width:.47rem; height:.47rem; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg);
+  transition:transform .2s var(--ease); flex:none;
 }
-.planner-window .planner-trip-editor>summary::-webkit-details-marker { display:none; }
-.planner-window .planner-trip-editor>summary::after { content:"";display:inline-block;width:6px;height:6px;margin-left:9px;vertical-align:3px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0; }
-.planner-window .planner-trip-editor[open]>summary::after { transform:rotate(225deg);vertical-align:0; }
-.planner-window .planner-trip-editor>summary small { color:#45677e; }
-.planner-window .planner-trip-editor>form {
-  position:absolute;inset:calc(100% + 7px) 0 auto auto;z-index:4;width:min(100%,820px);
-  padding:15px;background:#fff;border:1px solid #a9bdca;border-radius:10px;box-shadow:0 12px 26px #143e6320;
+details[open]>summary::after { transform:translateY(1px) rotate(225deg); }
+button svg,.planner-trip-editor > summary svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.planner-width { position:relative; width:min(1064px,calc(100% - 96px)); margin-inline:auto; }
+main.planner-width { margin-top:-38px; padding-bottom:68px; }
+
+/* An evening over the Pearl River, or an unlabelled lake outside Guangzhou. */
+.planner-hero {
+  position:relative; isolation:isolate; min-height:clamp(384px,28.6vw,468px);
+  background:radial-gradient(ellipse 47% 64% at 62% 69%,#ffe6bf 0%,#fdf2de90 47%,transparent 86%),
+    linear-gradient(172deg,#c1ddec 0%,#dcedf6 41%,#dceaf2 61%,#c4dce9 86%);
+  overflow:hidden;
 }
-.planner-window .planner-temperature { border-color:#d4e1e9; }
-.planner-window .planner-trip-editor .planner-submit { background:#194f81;border-color:#194f81; }
-.planner-window .planner-trip-editor .planner-submit:hover { background:#123e66; }
-.planner-window .planner-status { margin:6px 0 9px;min-height:18px;font-size:.74rem; }
-.planner-window .planner-status[data-kind=error] { color:#8c3a21; }
-.planner-window #plannerResult { display:block;background:transparent;border:0;border-radius:0; }
-.planner-window #plannerResult[hidden],.planner-window [hidden] { display:none!important; }
-.planner-window .planner-hero { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:270px;border-radius:15px;overflow:hidden;background:#dceaf3; }
-.planner-window .planner-result { padding:27px 28px 23px 30px;background:#e3edf4; }
-.planner-window .planner-result h2 { color:#142c43;font-size:clamp(2rem,4vw,3.625rem);line-height:1.11;letter-spacing:-.035em;text-wrap:balance; }
-.planner-window .planner-result h2[data-tier=unsuitable] { color:#793c26; }
-.planner-window .planner-result .planner-window-dates { font-size:clamp(1.8rem,3.9vw,3.28rem);line-height:1.13;color:#244d70;letter-spacing:-.033em;margin-top:5px;font-weight:625; }
-.planner-window .planner-window-dates small { display:block;margin:4px 0 0;letter-spacing:0; }
-.planner-window .planner-result .planner-result-summary { max-width:30em;margin:12px 0 8px;color:#385872;font-size:.94rem;line-height:1.65; }
-.planner-window .planner-result .planner-period-note { margin:3px 0;font-size:.8rem; }
-.planner-window .planner-result-details > summary { padding-block:6px 2px; }
-.planner-window .planner-temp-status { border:0;padding:0;margin:6px 0 2px;align-items:baseline;font-size:.77rem; }
-.planner-window .planner-temp-status strong { color:#245675; }
-.planner-window .planner-temp-status[data-match=no] strong { color:#8b4529; }
-.planner-temp-status strong::before { content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2a6799;margin-right:6px;vertical-align:2px; }
-.planner-temp-status[data-match=no] strong::before { background:#a94e27; }
-.planner-window .planner-hero figure,.planner-atlas { position:relative;margin:0;min-height:100%;background:#b7d3e6; }
-.planner-window .planner-hero img,.planner-atlas svg { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 47%; }
-.planner-window .planner-hero figcaption { position:absolute;right:10px;bottom:9px;background:#112b40ec;color:#f3f8fb;padding:4px 7px;border-radius:3px;font-size:.69rem;line-height:1.4;text-align:right; }
-.planner-window .planner-hero figcaption a { color:inherit;text-underline-offset:2px; }
-.planner-atlas { background:linear-gradient(125deg,#dfeef5,#aaccdf); }
-.planner-atlas div { position:absolute;left:7%;bottom:10%;display:grid;color:#173e5a;gap:3px; }
-.planner-atlas strong { font-size:clamp(1.3rem,3vw,2.25rem); }
-.planner-atlas span { font-size:.76rem;font-variant-numeric:tabular-nums; }
-.planner-window .planner-comparison { border:0;padding:0 0 12px;margin:18px 0 0; }
-.planner-window .planner-compare-head { align-items:end;gap:7px 12px;margin-bottom:8px; }
-.planner-window .planner-comparison h2 { margin:0;font-size:1.31rem;line-height:1.25; }
-.planner-window-switch { display:flex;flex:0 1 auto;max-width:100%;overflow-x:auto;gap:3px;border-bottom:1px solid #9cb8cb;scrollbar-width:thin; }
-.planner-window .planner-window-switch button {
-  white-space:nowrap;padding:5px 9px;min-height:36px;border:0;border-bottom:2px solid transparent;
-  border-radius:3px 3px 0 0;background:transparent;color:#476479;font-size:.8rem;font-weight:650;
+.planner-hero[data-sunny=true] {
+  background:radial-gradient(ellipse 42% 56% at 66% 60%,#ffdea6 0%,#fff1d8b0 55%,transparent),
+    linear-gradient(165deg,#aed7f3,#d5eeff 60%,#c9e1ed 92%);
 }
-.planner-window .planner-window-switch button[aria-pressed=true] { color:#153e66;border-color:#2164a0;background:#e1edf7; }
-.planner-window .planner-window-switch button:hover { background:#dcecf7; }
-.planner-window :is(.planner-window-switch,.planner-days) button:focus-visible { outline:2px solid #20568d;outline-offset:-3px; }
-.planner-plot { border:1px solid #ccdae4;border-radius:8px;overflow:hidden;background:#fff; }
-.planner-rain-head { display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 11px 2px; }
-.planner-window .planner-rain-key,.planner-window .planner-hour-hint { margin:0;color:#3b5e7b;font-size:.75rem; }
-.planner-window .planner-rain-key span { width:13px;height:2px;background:#2164a0; }
-.planner-window .planner-days { position:relative;isolation:isolate;display:grid;min-width:calc(var(--planner-day-count,4) * 62px);grid-template-columns:repeat(var(--planner-day-count,4),minmax(0,1fr));overflow:visible;border:0;background:white; }
-.planner-day-cursor { position:absolute;inset:0 auto 0 0;width:calc(100% / var(--planner-day-count,4));background:#e4f0f9;border-top:2px solid #326d9c;pointer-events:none;transform:translateX(calc(var(--active-day,0) * 100%));transition:transform 280ms var(--window-ease);z-index:-1; }
-.planner-window .planner-days button { display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:36px 27px 18px 21px 59px 20px;gap:0;justify-items:center;align-items:center;min-width:0;width:auto;padding:5px 2px 6px;z-index:1; }
-.planner-window .planner-days button+button { border-left:1px solid #d9e4ec; }
-.planner-window .planner-days button:hover { background:#dcecf790; }
-.planner-window .planner-days button[aria-expanded=true] { background:transparent; }
-.planner-window .planner-day-date { font-size:.81rem; }
-.planner-window .planner-day-date small { font-size:.7rem; }
-.planner-window .planner-day-weather { font-size:.73rem;white-space:nowrap; }
-.planner-window .planner-day-temperature { color:#274761;font-size:.82rem; }
-.planner-window .planner-day-rain { color:#1c5e99;font-size:.92rem;text-align:center; }
-.planner-window .planner-days .planner-weather-icon { margin:0;color:#265677; }
-.planner-window .planner-days .planner-weather-icon[data-sky=clear] { color:#9f5122; }
-.planner-window .planner-rain-column { background:none;width:0;height:0;margin:0; }
-.planner-window .planner-rain-flow { top:107px;height:59px; }
-.planner-window .planner-rain-area { fill:#b5d4e7;fill-opacity:.55; }
-.planner-window .planner-rain-guide { stroke:#bcd2e4; }
-.planner-window .planner-rain-stroke { stroke:#276caa;stroke-width:1.9; }
-.planner-window .planner-rain-point { fill:#2b6ca6; }
-.planner-day-summary { display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;padding:8px 11px;border-top:1px solid #cfdee8;font-size:.83rem;color:#486378; }
-.planner-day-summary strong { color:#174774; }
-.planner-window .planner-hour-details { margin:0;padding:8px 11px;border-top:1px solid #cfdee8; }
-.planner-window .planner-table-scroll { margin-top:6px; }
-.planner-window #plannerResult>.planner-packing,.planner-window #plannerResult>.planner-evidence { margin:0;border-top:1px solid var(--planner-line); }
-.planner-window .planner-alternatives { margin:0;padding-top:6px; }
-.planner-window .planner-alt-button { min-height:36px; }
-@media(max-width:720px) {
-  .planner-window .planner-width { width:calc(100% - 32px); }
-  .planner-window .planner-header .planner-width { min-height:50px; }
-  .planner-window .planner-discovery { padding-top:12px; }
-  .planner-window .planner-intro p:empty { display:none; }
-  .planner-window .planner-trip-editor > summary { font-size:.75rem; }
-  .planner-window .planner-trip-editor > form { padding:10px;position:static;margin-top:7px; }
-  .planner-window .planner-trip-editor[open] { flex-basis:100%; }
-  .planner-window .planner-hero { display:flex;flex-direction:column;min-height:0;border-radius:11px; }
-  .planner-window .planner-result { padding:14px 15px 11px; }
-  .planner-window .planner-result h2 { font-size:clamp(1.65rem,7.8vw,2rem); }
-  .planner-window .planner-result .planner-window-dates { font-size:clamp(1.65rem,8vw,2.05rem);margin-top:3px; }
-  .planner-window .planner-result .planner-result-summary { margin:5px 0;font-size:.82rem;line-height:1.55; }
-  .planner-window .planner-hero figure,.planner-atlas { min-height:130px; }
-  .planner-window .planner-hero img { object-position:50% 38%; }
-  .planner-window .planner-hero figcaption { font-size:.6rem;right:5px;bottom:4px; }
-  .planner-window .planner-comparison { margin-top:13px; }
-  .planner-window .planner-comparison h2 { font-size:1.05rem; }
-  .planner-window .planner-window-switch button { min-height:34px;padding:4px 6px;font-size:.72rem; }
-  .planner-rain-head { padding:5px 7px 1px; }
-  .planner-window .planner-rain-key,.planner-window .planner-hour-hint { font-size:.69rem; }
-  .planner-window .planner-days button { grid-template-rows:31px 23px 15px 17px 45px 19px;padding-bottom:4px; }
-  .planner-window .planner-day-date,.planner-window .planner-day-temperature { font-size:.73rem; }
-  .planner-window .planner-day-date small,.planner-window .planner-day-weather { font-size:.64rem; }
-  .planner-window .planner-days .planner-weather-icon { width:21px;height:21px; }
-  .planner-window .planner-day-rain { font-size:.78rem; }
-  .planner-window .planner-rain-flow { top:91px;height:45px; }
-  .planner-day-summary { padding:6px 7px;font-size:.74rem; }
+.skyline { position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.skyline::before {
+  content:""; position:absolute; width:clamp(80px,7vw,118px); aspect-ratio:1; border-radius:50%;
+  left:65%; bottom:34%; transform:translateX(-50%); background:linear-gradient(#fffcdf,#ffcb89);
+  opacity:0; box-shadow:0 0 45px 14px #ffe6ac; transition:opacity .85s var(--ease);
 }
-@media(max-width:355px) {
-  .planner-window .planner-width { width:calc(100% - 24px); }
-  .planner-window .planner-trip-editor { max-width:100%; }
+[data-sunny=true] .skyline::before { opacity:1; }
+.panorama { position:absolute; width:max(100%,1320px); height:auto; bottom:0; left:50%; transform:translateX(-50%); }
+.cloud-drift,.sky-birds { transform-box:fill-box; }
+.cloud-drift { animation:drift 32s ease-in-out infinite alternate; }
+.sky-birds { animation:glide 28s ease-in-out infinite alternate; }
+@keyframes drift { from { transform:translateX(-2.5%); } to { transform:translateX(3%); } }
+@keyframes glide { from { transform:translateY(4px); } to { transform:translate(45px,-11px); } }
+@keyframes appear { from { opacity:.5; transform:translateY(4px); } }
+@keyframes rotate { to { transform:rotate(360deg); } }
+.planner-header,.planner-intro,.planner-brand,.forecast-sync,.planner-intro button { display:flex; align-items:center; }
+.planner-header { justify-content:space-between; min-height:79px; gap:10px; }
+.planner-brand { gap:9px; flex:none; color:#103652; text-decoration:none; font-size:1.26rem; font-weight:735; letter-spacing:.055em; }
+.forecast-sync { gap:6px; color:#365776; font-size:.8rem; }
+.planner-status { max-width:33em; }
+.planner-status[data-kind=error] { color:#793809; font-weight:600; }
+#refreshForecast { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; margin-right:-8px; flex:none; }
+#refreshForecast svg { width:17px; height:17px; }
+#refreshForecast:disabled svg { animation:rotate 1.6s linear infinite; }
+.planner-intro { gap:15px; margin:clamp(23px,2.3vw,42px) 0 12px; flex-wrap:wrap; }
+.planner-intro h1 { min-width:0; font-size:1.2rem; }
+.planner-intro button { gap:7px; min-height:44px; margin-left:-9px; padding:0 9px; border-radius:10px; font-weight:670; }
+#localCity { overflow-wrap:anywhere; max-width:15em; }
+.planner-intro .chevron { margin-left:3px; }
+.planner-intro p { color:#425f72; font-size:.91rem; }
+.planner-result,.forecast-pending { max-width:61%; padding-bottom:109px; }
+.planner-result h2,.forecast-pending h2 {
+  font-size:clamp(2.5rem,4.15vw,4rem); font-weight:680; color:var(--ink); line-height:1.2;
+  letter-spacing:-.035em; text-wrap:balance;
+}
+.planner-result:not([hidden]) + .forecast-pending { display:none; }
+.planner-result-summary,.forecast-pending p { margin-top:15px; font-size:1.036rem; line-height:1.6; color:#365368; text-wrap:pretty; }
+.planner-verdict { animation:appear .32s var(--ease); }
+.planner-result[data-mode=dates] h2 { color:#285770; font-size:1.1rem; font-weight:600; letter-spacing:.015em; margin-bottom:5px; }
+.planner-window-dates { color:#112f47; font-size:clamp(2.7rem,4.8vw,4.75rem); line-height:1.12; font-weight:640; letter-spacing:-.045em; }
+.planner-result-details { margin-top:6px; max-width:32rem; }
+.planner-result-details summary { display:inline-flex; align-items:center; gap:10px; color:#305875; min-height:38px; font-size:.85rem; font-weight:550; }
+.planner-result-details p,.planner-temp-status {
+  font-size:.88rem; line-height:1.7; padding:12px 16px; background:#f8fcfff0; border-radius:14px; color:#254d66;
+}
+.planner-temp-status { color:#7d381b; margin-top:8px; }
+.planner-temp-status span { padding-left:8px; }
+
+/* Quick controls report the current filters and focus the corresponding editor. */
+.planner-discovery {
+  position:relative; z-index:3; background:#fff; border:1px solid #e4edf3; border-radius:21px;
+  box-shadow:0 10px 30px #325d7612,0 2px 5px #24485a06; padding:14px 16px;
+}
+.planner-quick { display:grid; grid-template-columns:1fr .8fr 1.07fr 1.14fr; margin-right:143px; }
+.planner-quick button,.planner-trip-editor > summary {
+  display:flex; align-items:center; justify-content:center; gap:12px; min-width:0; min-height:48px; padding:5px;
+  font-size:.96rem; font-weight:580; border-radius:12px; line-height:1.5;
+  transition:background-color .16s ease,color .16s ease;
+}
+.planner-quick button { position:relative; }
+.planner-quick button+button::before { content:""; width:1px; height:20px; background:var(--line); position:absolute; left:0; }
+.planner-quick svg { color:#48738c; }
+.planner-quick span { overflow-wrap:anywhere; }
+.planner-quick .is-filtered { color:var(--blue); background:#eaf5fb; }
+.planner-trip-editor > summary { position:absolute; top:14px; right:16px; width:135px; color:#fff; background:var(--accent); }
+.planner-trip-editor > summary::after { content:none; }
+.planner-trip-editor[open]>summary { background:#276991; }
+.planner-controls form {
+  display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,2.25fr); align-items:start;
+  gap:42px; margin-top:15px; padding:22px 12px 11px; border-top:1px solid var(--line); animation:appear .28s var(--ease);
+}
+.planner-controls :is(label,legend) { font-size:.86rem; font-weight:600; display:block; }
+.planner-controls :is(input:not([type=radio]),select) {
+  display:block; box-sizing:border-box; max-width:100%; width:100%; min-width:0;
+  min-height:43px; padding:8px 10px; margin-top:6px; background:#fff; color:var(--ink); border:1px solid #b9cdd8;
+  border-radius:10px; font-size:.97rem; font-weight:500; font-family:inherit; line-height:1.45;
+  scroll-margin-block:60px;
+}
+.planner-controls input::placeholder { color:#657b8b; font-weight:400; }
+.planner-controls :is(input:not([type=radio]),select):focus { outline:2px solid #278cc5; outline-offset:1px; }
+.planner-search { position:relative; }
+.planner-controls .planner-search input[type=search] { padding-left:36px; }
+.search-icon { position:absolute; width:14px; height:14px; border:2px solid #53829c; border-radius:50%; left:13px; top:13px; pointer-events:none; }
+.search-icon::after { content:""; position:absolute; height:2px; width:6px; background:#53829c; transform:rotate(45deg); top:11px; left:8px; }
+.planner-search-results {
+  position:absolute; z-index:4; max-height:265px; overflow-y:auto; width:100%; top:calc(100% + 6px);
+  background:white; border-radius:12px; border:1px solid var(--line); box-shadow:0 12px 24px #28474f26;
+}
+.planner-search-results button { display:block; width:100%; padding:9px 14px; text-align:left; }
+.planner-search-results button+button { border-top:1px solid var(--line); }
+.planner-search-results button:focus-visible { outline-offset:-3px; }
+.planner-search-results small { display:block; color:var(--muted); }
+.planner-shortcuts { display:flex; flex-wrap:wrap; gap:6px; margin-top:13px; }
+.planner-shortcuts button { min-height:38px; color:var(--blue); padding-inline:12px; font-size:.86rem; border-radius:11px; background:#f2f7fa; }
+.planner-shortcuts [aria-pressed=true] { color:white; background:var(--accent); }
+.planner-help,.planner-horizon-hint { margin:5px 0 0; color:var(--muted); font-size:.81rem; font-weight:400; }
+.planner-help:empty { display:none; }
+.planner-options { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; align-items:start; }
+.planner-mode { grid-column:span 4; }
+.planner-duration { grid-column:span 2; }
+.planner-date-fields,.planner-temperature,.planner-advanced,.planner-submit,.planner-form-error,.planner-custom { grid-column:1/-1; }
+.planner-date-fields,.planner-temperature-fields,.planner-custom,.planner-advanced-fields {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px;
+}
+.planner-date-fields p,.planner-custom p { grid-column:1/-1; }
+.planner-advanced .planner-custom { order:1; padding-top:12px; }
+.planner-segments { display:flex; gap:4px; padding:4px; margin-top:6px; min-height:43px; border-radius:10px; background:var(--sky); }
+.planner-segments label { position:relative; flex:1; text-align:center; cursor:pointer; }
+.planner-segments input { position:absolute; opacity:0; left:0; top:0; }
+.planner-segments span { display:grid; place-items:center; height:100%; border-radius:7px; padding:3px; font-size:.86rem; font-weight:500; }
+.planner-segments input:checked+span { background:#fff; color:var(--accent); font-weight:650; box-shadow:0 1px 3px #2337471c; }
+.planner-temperature { border-top:1px solid var(--line); }
+.planner-temperature legend { font-size:0; }
+.planner-temperature-fields { padding-top:12px; }
+.planner-temp-actions { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+#clearTemp { flex:none; min-height:35px; color:var(--blue); font-size:.83rem; }
+.planner-advanced > summary { display:flex; gap:10px; align-items:center; min-height:40px; font-size:.9rem; font-weight:650; }
+.planner-advanced small { color:var(--muted); font-size:.8rem; font-weight:400; }
+.planner-advanced-fields { padding:8px 0; }
+.planner-submit { min-height:46px; background:var(--accent); color:white; border-radius:12px; font-weight:600; font-size:.96rem; }
+.planner-form-error { color:#92351a; }
+
+/* Compare the forecast without asking the eye to trace a dense table. */
+.planner-comparison { margin:38px 0 0; }
+.planner-compare-head,.planner-horizon-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px 18px; margin:0 0 16px; }
+main h2 { font-weight:690; font-size:1.32rem; line-height:1.35; letter-spacing:-.015em; }
+.planner-window-switch { display:flex; gap:3px; max-width:100%; overflow-x:auto; scrollbar-width:thin; padding:4px; background:#e6eef4; border-radius:13px; }
+.planner-window-switch button {
+  font-size:.83rem; font-weight:500; color:#425f72; white-space:nowrap; border-radius:10px;
+  padding:6px 14px; min-height:35px; transition:background-color .18s;
+}
+.planner-window-switch button[aria-pressed=true] { color:#1a425f; background:white; font-weight:650; box-shadow:0 1px 4px #254d681e; }
+:is(.planner-window-switch,.planner-days) button:focus-visible { outline-offset:-3px; }
+.planner-plot,.planner-horizon { background:white; padding:20px 25px; border-radius:22px; box-shadow:0 2px 10px #24353707; }
+.planner-rain-head,.planner-rain-key { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:.82rem; }
+.planner-rain-head { justify-content:space-between; margin:0 2px 14px; }
+.planner-rain-head p { margin:0; }
+.planner-rain-key span { width:15px; height:2.5px; border-radius:5px; background:#3492c3; }
+.planner-days-scroll { overflow-x:auto; scrollbar-width:thin; }
+.planner-days {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--planner-day-count,4),minmax(0,1fr));
+  min-width:calc(var(--planner-day-count,4) * 86px);
+  --rows:29px 41px 23px 28px; --top:136px; --curve:58px;
+}
+.planner-day-cursor {
+  position:absolute; z-index:-1; inset:0 auto 0 0; border-radius:16px; pointer-events:none; background:#edf6fc;
+  width:calc(100% / var(--planner-day-count,4)); transform:translateX(calc(var(--active-day,0) * 100%));
+  transition:transform .32s var(--ease);
+}
+.planner-days button { position:relative; display:grid; grid-template-rows:var(--rows) var(--curve) 28px; justify-items:center; align-items:center; text-align:center; min-width:0; border-radius:16px; padding:12px 1px 10px; }
+.planner-day-date { color:#234359; font-size:.95rem; font-weight:620; }
+.planner-day-date small { font-size:.78rem; margin-left:8px; color:#526c7e; font-weight:500; }
+.planner-weather-icon,.planner-days .planner-weather-icon { width:36px; height:36px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.planner-weather-icon .sun-disc { fill:#ffb347; stroke:none; }
+.planner-weather-icon .cloud-body { fill:#b6cfe1; stroke:#78a2be; stroke-width:1; }
+.planner-weather-icon[data-sky=partly] .cloud-body { fill:#e0edf5; stroke:#99b6cb; }
+.planner-weather-icon .rain-drops { stroke:#2785bf; stroke-width:1.8; }
+.planner-weather-icon .ice { stroke:#318ec0; stroke-width:2.3; }
+.planner-weather-icon .clear { fill:#ffcc69; stroke:#e89428; }
+.planner-day-weather { font-size:.85rem; color:var(--muted); }
+.planner-day-temperature { font-size:1.2rem; letter-spacing:-.03em; font-weight:640; white-space:nowrap; }
+.planner-day-rain { grid-row:6; font-weight:600; font-size:.94rem; color:var(--blue); }
+.planner-rain-flow { position:absolute; top:var(--top); width:100%; height:var(--curve); pointer-events:none; overflow:visible; }
+.planner-rain-guide { stroke:#e3edf3; stroke-width:1; vector-effect:non-scaling-stroke; stroke-dasharray:4 6; }
+.planner-rain-area { fill:#6fbde9; fill-opacity:.18; }
+.planner-rain-stroke { fill:none; stroke:#3994c9; stroke-width:2.25; vector-effect:non-scaling-stroke; }
+.planner-rain-point { fill:#288cc6; stroke:white; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.planner-day-summary { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px; padding:14px 1px 0; color:var(--muted); font-size:.9rem; }
+.planner-day-summary strong { font-weight:600; color:#254961; }
+.planner-hour-details { padding:16px 0 0; margin-top:16px; border-top:1px solid var(--line); }
+.planner-hour-details h3 { font-size:1rem; margin:0; }
+.planner-hour-details button { color:var(--blue); min-height:40px; }
+.planner-hour-details p,.planner-packing-note,.planner-evidence-body p,.planner-horizon-hint { margin:6px 0; color:var(--muted); font-size:.86rem; }
+.planner-table-scroll { margin-top:10px; overflow-x:auto; scrollbar-width:thin; }
+.planner-table { width:100%; font-size:.86rem; border-collapse:collapse; }
+.planner-table :is(th,td) { white-space:nowrap; text-align:left; padding:9px; border-bottom:1px solid #e6eef3; }
+.planner-table :is(th,td):first-child { position:sticky; left:0; background:#fff; }
+.planner-table th,.planner-table th:first-child { background:#edf5fa; color:#365d79; font-weight:610; }
+.planner-alternatives,.planner-packing,.planner-evidence,.planner-horizon-details { border-bottom:1px solid var(--line); }
+:is(.planner-alternatives,.planner-packing,.planner-evidence,.planner-horizon-details) > summary {
+  display:flex; align-items:center; gap:10px; color:#274b65; min-height:57px; font-size:.97rem; font-weight:570;
+}
+:is(.planner-alternatives,.planner-packing,.planner-evidence,.planner-horizon-details) > summary::after { margin-left:auto; margin-right:6px; }
+.planner-alt-button {
+  display:block; text-align:left; color:var(--blue); font-size:.88rem; min-height:42px;
+  padding-inline:10px; margin-bottom:6px; background:#fff; border-radius:9px; width:100%;
+}
+#packingAdvice,.planner-evidence-body,#alternativesBody { padding-bottom:18px; }
+.planner-packing-intro { margin:6px 0; font-size:.92rem; font-weight:600; }
+.planner-packing-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:8px 28px; margin-block:14px; list-style:none; }
+.planner-packing-list li { min-width:0; padding:6px 0; }
+.planner-packing-list strong,.planner-packing-list small { display:block; }
+.planner-packing-list strong { font-size:.92rem; }
+.planner-packing-list small { margin-top:4px; font-size:.83rem; color:var(--muted); }
+
+/* Overall forecast, visually separate from just the selected trip. */
+.planner-horizon { margin-top:32px; padding-bottom:6px; }
+.planner-horizon-head { align-items:end; }
+.planner-horizon :is(.planner-horizon-kicker,.planner-horizon-updated,.planner-horizon-hint) { color:var(--muted); font-size:.83rem; }
+.planner-horizon h2 { margin-top:4px; }
+#trendchart { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.trend-legend { display:flex; flex-wrap:wrap; align-items:center; gap:7px 15px; color:var(--muted); font-size:.81rem; line-height:1.35; }
+.trend-legend span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.trend-key { display:inline-block; width:17px; height:0; border-top:2px solid currentColor; }
+.trend-key-max { color:#d9962b; }
+.trend-key-min { color:#16636f; }
+.trend-key-ecmwf { color:#8fa5a3; border-top-style:dotted; }
+.trend-key-rain { width:10px; height:10px; border:0; border-radius:2px; background:#c8dfea; }
+.trend-svg { display:block; width:100%; height:auto; overflow:visible; }
+.trend-grid { stroke:#dfebf1; }
+.trend-axis { fill:#5b7486; font-size:10px; }
+.trend-rainbar { fill:#d5e6f1; }
+.planner-horizon-details { border-top:1px solid var(--line); border-bottom:0; margin-top:9px; }
+.planner-horizon-details > summary small { font-size:.81rem; color:var(--muted); font-weight:500; }
+.planner-horizon-days { list-style:none; margin:10px 0 4px; border-top:1px solid var(--line); }
+.planner-horizon-day { border-bottom:1px solid var(--line); }
+.planner-horizon-entry > summary { display:grid; grid-template-columns:.9fr 1.23fr 1fr .55fr 14px; align-items:center; gap:6px; min-height:50px; padding:5px 2px; color:#24465e; font-size:.93rem; }
+.planner-horizon-entry > summary::after { justify-self:end; margin-right:4px; }
+.planner-horizon-entry[open] > summary { background:#f3f8fc; }
+.planner-horizon-day time { color:var(--ink); font-weight:650; white-space:nowrap; }
+.planner-horizon-day time small { margin-inline-start:6px; color:var(--muted); font-size:.75rem; font-weight:500; }
+.planner-horizon-weather { display:flex; align-items:center; gap:5px; }
+.planner-horizon-weather .planner-weather-icon { width:24px; height:24px; flex-shrink:0; }
+.planner-horizon-temp,.planner-horizon-rain { white-space:nowrap; }
+.planner-horizon-rain { text-align:right; color:var(--blue); }
+.planner-horizon-dayinfo { display:flex; flex-wrap:wrap; gap:6px 18px; padding:9px 6px 13px; color:var(--muted); font-size:.82rem; }
+@media(hover:hover) {
+  :is(.planner-quick button,.planner-intro button,#refreshForecast,.planner-search-results button,.planner-shortcuts button:not([aria-pressed=true]),.planner-days button):hover { background:#cbe4f250; color:#103c59; }
+  .planner-trip-editor > summary:hover,.planner-submit:hover { background:#17678e; }
+  :is(.planner-alt-button,.planner-window-switch button):hover { color:var(--accent); background:#ecf6fc; }
+  summary:not(.planner-trip-editor>summary):hover,#clearTemp:hover { color:#13689d; }
+}
+@media(max-width:1100px) {
+  .panorama { width:1160px; }
+  .planner-quick { margin-right:129px; }
+  .planner-trip-editor > summary { width:123px; }
+  .planner-quick button,.planner-trip-editor > summary { font-size:.89rem; gap:8px; }
+  .planner-width { width:calc(100% - 64px); }
+  .planner-window-switch button { font-size:.79rem; padding-inline:10px; }
+}
+@media(max-width:850px) {
+  .planner-hero { min-height:368px; }
+  .panorama { width:990px; }
+  .planner-quick { margin-right:53px; }
+  .planner-trip-editor > summary { width:48px; }
+  .planner-trip-editor > summary span { display:none; }
+  .planner-quick button { font-size:.88rem; }
+  .planner-controls form { grid-template-columns:1fr; gap:18px; }
+  .planner-controls :is(input:not([type=radio]),select) { font-size:1rem; }
+  .planner-day-date small { display:block; margin:0; }
+  .planner-days { min-width:calc(var(--planner-day-count,4) * 76px); --rows:43px 40px 23px 27px; --top:145px; }
+  .planner-compare-head { align-items:start; }
+  .planner-compare-head>div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; }
+}
+@media(max-width:640px) {
+  .planner-width { width:calc(100% - 36px); }
+  main.planner-width { margin-top:-33px; padding-bottom:38px; }
+  .planner-header { min-height:65px; gap:8px; }
+  .planner-brand { font-size:1.08rem; gap:6px; }
+  .planner-brand svg { width:26px; height:26px; }
+  .forecast-sync { font-size:.72rem; gap:2px; line-height:1.45; text-align:right; }
+  #refreshForecast { margin-right:-9px; width:35px; }
+  .planner-intro { gap:12px; margin:18px 0 9px; }
+  .planner-intro h1 { font-size:1.05rem; }
+  .planner-intro button { min-height:39px; gap:5px; }
+  .planner-intro p { font-size:.82rem; }
+  .planner-intro svg { width:17px; height:17px; }
+  .planner-result h2,.forecast-pending h2 { font-size:clamp(1.92rem,7.9vw,2.6rem); }
+  .planner-result,.forecast-pending { max-width:100%; padding-bottom:147px; }
+  .planner-result-summary,.forecast-pending p { margin-top:11px; font-size:.92rem; max-width:90%; }
+  .planner-result-details summary { font-size:.8rem; min-height:36px; }
+  .planner-result-details p { width:86%; font-size:.79rem; }
+  .planner-result[data-mode=dates] h2 { font-size:.92rem; }
+  .planner-window-dates { font-size:2.18rem; }
+  .planner-hero { min-height:368px; }
+  .skyline { background:linear-gradient(178deg,transparent 49%,#ffeac388 75%,#92b5cb40); }
+  .skyline::before { left:60%; bottom:22%; width:46px; }
+  .panorama { width:780px; left:auto; right:-139px; transform:none; }
+  .planner-discovery { border-radius:17px; padding:9px 8px; }
+  .planner-quick { margin-right:44px; grid-template-columns:1fr .72fr 1.18fr 1.15fr; }
+  .planner-quick button { flex-direction:column; padding:2px; gap:5px; font-size:.74rem; line-height:1.25; }
+  .planner-quick svg { width:18px; height:18px; }
+  .planner-quick button + button::before { height:25px; }
+  .planner-trip-editor > summary { top:12px; right:9px; width:41px; min-height:41px; border-radius:11px; }
+  .planner-controls form { gap:14px; margin-top:9px; padding:13px 5px 4px; }
+  .planner-options { gap:12px 8px; }
+  .planner-date-fields,.planner-temperature-fields,.planner-custom,.planner-advanced-fields { column-gap:8px; }
+  .planner-segments span { font-size:.79rem; }
+  .planner-controls :is(input:not([type=radio]),select) { padding:8px 6px; min-width:0; }
+  .planner-controls .planner-search input[type=search] { padding-left:36px; }
+  .planner-controls :is(label,legend) { min-width:0; }
+  .planner-controls input[type=date] { padding-inline:3px; font-size:.91rem; }
+  .planner-controls input[type=date]::-webkit-date-and-time-value { text-align:left; }
+  .planner-controls input[type=date]::-webkit-calendar-picker-indicator { margin:0; }
+  .planner-temp-actions { gap:4px; }
+  .planner-comparison { margin-top:26px; }
+  main h2 { font-size:1.12rem; }
+  .planner-compare-head,.planner-horizon-head { gap:9px; margin-bottom:12px; }
+  .planner-compare-head>div:first-child { gap:3px 8px; }
+  .planner-compare-head .planner-help { font-size:.74rem; margin:0; }
+  .planner-window-switch { padding:3px; border-radius:12px; }
+  .planner-window-switch button { font-size:.76rem; min-height:36px; padding:4px 9px; border-radius:9px; }
+  .planner-plot,.planner-horizon { padding:14px 10px; border-radius:17px; }
+  .planner-rain-head,.planner-rain-key,.planner-hour-hint { font-size:.73rem; }
+  .planner-rain-head { margin-bottom:9px; }
+  .planner-days { min-width:calc(var(--planner-day-count,4) * 70px); --rows:38px 34px 20px 22px; --curve:46px; --top:123px; }
+  .planner-days .planner-weather-icon { width:31px; height:31px; }
+  .planner-days button { padding:8px 0 3px; border-radius:12px; }
+  .planner-day-cursor { border-radius:12px; }
+  .planner-day-date,.planner-day-rain { font-size:.82rem; }
+  .planner-day-temperature { font-size:.92rem; }
+  .planner-day-weather,.planner-day-date small { font-size:.73rem; }
+  .planner-day-summary { padding-top:10px; font-size:.77rem; }
+  .planner-horizon { margin-top:21px; padding-bottom:3px; }
+  .planner-horizon-head { gap:6px; }
+  .planner-horizon :is(.planner-horizon-kicker,.planner-horizon-updated,.planner-horizon-hint),.trend-legend { font-size:.73rem; }
+  .trend-legend { gap:6px 12px; }
+  .planner-horizon-entry > summary { font-size:.79rem; gap:4px; grid-template-columns:.82fr 1.13fr 1fr .55fr 12px; }
+  .planner-horizon-day time small { display:block; margin:0; line-height:1.1; }
+  .planner-horizon-weather { gap:3px; }
+  .planner-horizon-weather .planner-weather-icon { width:19px; height:19px; }
+  .planner-horizon-dayinfo { gap:4px 10px; font-size:.77rem; }
+  :is(.planner-alternatives,.planner-packing,.planner-evidence,.planner-horizon-details) > summary { min-height:50px; font-size:.91rem; }
+}
+@media(max-width:360px) {
+  .planner-width { width:calc(100% - 24px); }
+  .planner-quick button { font-size:.68rem; }
+  .planner-days { min-width:calc(var(--planner-day-count,4) * 65px); }
+  .planner-temp-actions { display:block; }
+  .planner-horizon-entry > summary { font-size:.73rem; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .planner-window .planner-day-cursor { transition:none; }
+  *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
-.planner-window .planner-form-error { grid-column:1 / -1;color:#8c3a21;margin:0; }
-.planner-temp-actions { display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:3px; }
-.planner-window #clearTemp { flex:none;border:0;background:transparent;padding:5px 0;min-height:32px;color:var(--planner-blue);font-size:.77rem; }
-.planner-window #clearTemp:hover { text-decoration:underline;text-underline-offset:3px; }
 
-/* Forecast overview: one continuous plot, full data one disclosure away. */
-.planner-horizon { margin-top:28px;padding:20px 23px 11px;border:1px solid #d4e1e9;border-radius:12px;background:#fff;min-width:0; }
-.planner-horizon-head { display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:4px 15px;margin-bottom:13px; }
-.planner-horizon h2 { color:#142c43;font-size:1.42rem;line-height:1.22;letter-spacing:-.02em;margin:2px 0 0; }
-.planner-horizon :is(.planner-horizon-kicker,.planner-horizon-updated,.planner-horizon-hint) { color:#486378;font-size:.8rem;margin:0; }
-.planner-horizon .planner-horizon-kicker { font-weight:650; }
-.planner-horizon #trendchart { width:100%;height:auto;padding:0; }
-.planner-horizon #trendchart .trend-svg { margin-top:5px; }
-.planner-horizon #trendchart .trend-legend { gap:6px 15px;font-size:.75rem; }
-.planner-horizon #trendchart .trend-grid { stroke:#dce7ee; }
-.planner-horizon #trendchart .trend-rainbar { fill:#dbe9f3; }
-.planner-horizon-details { border-top:1px solid #d9e5ec;margin-top:9px; }
-.planner-horizon-details > summary { display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:#174a77;font-weight:680;list-style:none; }
-.planner-horizon-details > summary::after,.planner-horizon-entry > summary::after { content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:end;margin-right:4px; }
-.planner-horizon-details > summary::after { margin-left:auto; }
-.planner-horizon-details[open] > summary::after,.planner-horizon-entry[open] > summary::after { transform:rotate(225deg); }
-.planner-horizon :is(.planner-horizon-details,.planner-horizon-entry) > summary::-webkit-details-marker { display:none; }
-.planner-horizon-details > summary small { font-size:.76rem;color:#486378;font-weight:500; }
-.planner-horizon-days { list-style:none;padding:0;margin:10px 0 4px;border-top:1px solid #e1eaf0; }
-.planner-horizon-day { border-bottom:1px solid #e1eaf0; }
-.planner-horizon-entry > summary { display:grid;grid-template-columns:.9fr 1.23fr 1fr .55fr 14px;align-items:center;gap:6px;min-height:43px;padding:5px 2px;color:#24465e;list-style:none;cursor:pointer;font-size:.86rem; }
-.planner-horizon-entry[open] > summary { background:#f4f8fb; }
-.planner-horizon-day time { color:#142c43;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums; }
-.planner-horizon-day time small { margin-inline-start:5px;color:#486378;font-size:.68rem;font-weight:500; }
-.planner-horizon-weather { display:flex;align-items:center;gap:4px; }
-.planner-horizon-weather .planner-weather-icon { margin:0;width:19px;height:19px;flex-shrink:0;color:#26628e; }
-.planner-horizon-weather .planner-weather-icon[data-sky=clear] { color:#9f5122; }
-.planner-horizon-temp,.planner-horizon-rain { white-space:nowrap;font-variant-numeric:tabular-nums; }
-.planner-horizon-rain { text-align:right;color:#1d609b; }
-.planner-horizon-dayinfo { display:flex;flex-wrap:wrap;gap:5px 14px;padding:7px 6px 10px;color:#486378;font-size:.77rem; }
-.planner-horizon #horizonModelNote { padding-top:5px;margin-bottom:4px; }
-.planner-horizon a { color:var(--planner-blue);text-underline-offset:3px; }
-@media(max-width:720px) {
-  .planner-horizon { padding:13px 10px 6px;margin-top:16px; }
-  .planner-horizon h2 { font-size:1.13rem; }
-  .planner-horizon-head { margin-bottom:9px; }
-  .planner-horizon #trendchart .trend-legend { gap:5px 10px;font-size:.68rem; }
-  .planner-horizon-entry > summary { font-size:.79rem; }
-  .planner-horizon-day time small { display:block;margin:0;line-height:1.1; }
+/* Avoid stretching the rain dots and signal off-screen date choices on touch devices. */
+.planner-days button[style*="--rain-point"]::after {
+  content:""; position:absolute; pointer-events:none; inset:auto auto auto 50%;
+  top:calc(var(--top) + var(--curve)*var(--rain-point)); width:8px; height:8px; z-index:1;
+  transform:translate(-50%,-50%); background:#2684bb; border:1.5px solid white; border-radius:50%;
 }
+.can-scroll-left,.can-scroll-right {
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--left-edge,0),#000 calc(100% - var(--right-edge,0px)),transparent 100%);
+}
+.can-scroll-left { --left-edge:32px; }
+.can-scroll-right { --right-edge:32px; }
+.planner-hero:has(.planner-result[hidden]) .planner-status[data-kind=error] {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+@media(min-width:1800px) {
+  .panorama { width:1800px; }
+  .skyline { mask-image:linear-gradient(to right,transparent calc(50% - 900px),#000 calc(50% - 735px),#000 calc(50% + 735px),transparent calc(50% + 900px)); }
+}
+
+.planner-weather-goal {
+  display:flex; flex-wrap:wrap; gap:5px; width:fit-content; max-width:100%;
+  margin:16px 0 4px; padding:4px; border:1px solid var(--line); border-radius:12px; background:#e3edf4;
+}
+.planner-weather-goal button {
+  min-height:40px; padding:0 13px; border:0; border-radius:8px;
+  background:transparent; color:#31566d; line-height:1.2; font:inherit; font-size:.88rem; cursor:pointer;
+}
+.planner-weather-goal button[aria-pressed=true] {background:#fff;color:#12374e;font-weight:700; box-shadow:0 2px 6px #244c6517;}
+.planner-weather-goal button:focus-visible {outline:2px solid #23739e;outline-offset:-2px;}
