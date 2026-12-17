@@ -7,22 +7,15 @@ const PUBLIC = path.join(ROOT, 'public');
 const OUTPUT = path.join(ROOT, 'dist-pages');
 const API_ORIGIN = 'https://guangzhou-4day-window.vercel.app';
 const ASSETS = [
-  'app.css',
   'planner-window.css',
   'app-core.js',
-  'app-charts.js',
   'planner-calendar.js',
   'planner-data.js',
   'planner-model.js',
   'planner.js',
   'planner-map.js',
-  'guangzhou-districts.js', 'guangzhou-districts.LICENSE.txt',
-  // Keep the original Guangzhou-only view available at /guangzhou.html.
-  'snapshot-data.js',
-  'app-backtest.js',
-  'app-runtime.js'
+  'guangzhou-districts.js', 'guangzhou-districts.LICENSE.txt'
 ];
-const OPTIONAL_ASSETS = ['live-forecast.json'];
 
 function replaceExactlyOnce(source, oldText, newText, label) {
   const count = source.split(oldText).length - 1;
@@ -38,23 +31,6 @@ async function copyAssets() {
     if (!stat.isFile()) throw new Error('缺少网站资源：' + source);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.copyFile(source, target);
-  }
-  for (const name of OPTIONAL_ASSETS) {
-    const source = path.join(PUBLIC, 'assets', name);
-    try {
-      const payload = JSON.parse(await fs.readFile(source, 'utf8'));
-      if (name === 'live-forecast.json' &&
-        (payload.schemaVersion !== 1 || !Array.isArray(payload.forecast))) {
-        throw new Error('静态预报快照格式不正确');
-      }
-      await fs.copyFile(source, path.join(OUTPUT, 'assets', name));
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        console.warn('未找到可选资源 ' + name + '；全球城市规划不受影响');
-      } else {
-        throw error;
-      }
-    }
   }
 }
 
@@ -79,12 +55,6 @@ async function build() {
   plannerHtml = replaceExactlyOnce(plannerHtml, apiSetting, configuredApi, '规划页面 API 配置');
   await fs.writeFile(path.join(OUTPUT, 'index.html'), plannerHtml, 'utf8');
 
-  let legacyHtml = await fs.readFile(path.join(PUBLIC, 'guangzhou.html'), 'utf8');
-  legacyHtml = replaceExactlyOnce(legacyHtml, "window.GZ_API_BASE = '/api/forecast';",
-    "window.GZ_API_BASE = '';", '广州旧版页面 API 配置');
-  const externalFonts = '<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">\\n';
-  legacyHtml = legacyHtml.replace(externalFonts, '');
-  await fs.writeFile(path.join(OUTPUT, 'guangzhou.html'), legacyHtml, 'utf8');
   await fs.writeFile(path.join(OUTPUT, '.nojekyll'), '', 'utf8');
 
   await copyAssets();
@@ -103,17 +73,13 @@ async function build() {
       !plannerModel.includes("preference === 'workdays'")) {
     throw new Error('全球城市搜索或周末偏好逻辑未进入发布包');
   }
-  const legacy = await fs.readFile(path.join(OUTPUT, 'guangzhou.html'), 'utf8');
-  if (!legacy.includes('id="sPacking"') || legacy.includes("window.GZ_API_BASE = '/api/forecast'")) {
-    throw new Error('广州旧版页面未正确保留');
-  }
   for (const name of ASSETS) await fs.access(path.join(OUTPUT, 'assets', name));
 
   const entries = await fs.readdir(OUTPUT);
-  if (entries.some(name => ['api', 'server', 'data', 'node_modules'].includes(name))) {
-    throw new Error('静态发布包不应包含后端目录');
+  if (entries.some(name => ['api', 'server', 'data', 'node_modules', 'guangzhou.html'].includes(name))) {
+    throw new Error('静态发布包不应包含后端目录或已退役的广州旧页');
   }
-  console.log('GitHub Pages 构建完成：晴窗 · 天气出行规划 + 广州四区兼容页');
+  console.log('GitHub Pages 构建完成：晴窗 · 天气出行规划');
 }
 
 build().catch(error => {

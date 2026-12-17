@@ -1108,7 +1108,6 @@ function renderWeatherChart(context) {
     ' · ' + days.length + ' 天';
   byId('weatherUpdated').textContent = (daily.stale ? '缓存于 ' : '当地更新 ') + shortDate(updated.date) + ' ' + updated.time;
   clearWindow();
-  byId('legacyGuangzhouLink').hidden = daily.scope !== 'guangzhou-districts';
   result.dataset.city = location.id;
   result.hidden = false;
   updateEdges(resultDays.parentElement);

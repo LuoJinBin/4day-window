@@ -104,7 +104,7 @@ async function run(width,height,check,fresh=false){
       assert.equal(await p.getByText('查看数据依据', {exact:true}).count(),0);
       assert.ok(await p.locator('.planner-source a[href="https://open-meteo.com/"]').isVisible());
       await p.locator('#resultDays svg.planner-rain-flow').waitFor();
-      assert.ok(await p.locator('#legacyGuangzhouLink a').isVisible());
+      assert.equal(await p.locator('a[href="./guangzhou.html"]').count(),0);
       console.log('✓',live?'真实接口':'固定数据',w,h,'日期对比、逐小时、衣物、趋势、尺寸');
       if(live&&w===390){
         await open(p);
@@ -233,10 +233,10 @@ async function run(width,height,check,fresh=false){
       },true);
       if(pages){
         await run(1024,768,async p=>{
-          await p.goto(new URL('guangzhou.html',base).href);
-          assert.ok(await p.locator('#sPacking').count());
+          const response=await p.goto(new URL('guangzhou.html',base).href);
+          assert.equal(response.status(),404);
         });
-        console.log('✓ Pages 子目录和原广州入口');
+        console.log('✓ Pages 子目录与已退役广州旧页 404');
       }
     }
 })().catch(e=>{console.error(e);process.exitCode=1;});
