@@ -96,13 +96,14 @@ if (!css.includes('#trendchart .trend-legend') || !css.includes('#trendchart .tr
 
 // The planner home and the legacy Guangzhou page are both entry points.
 for (const id of ['cityInput', 'cityResults', 'plannerForm', 'tripDays', 'startDate', 'endDate',
-  'tripPeriod', 'startTime', 'endTime', 'weekend', 'queryWeather', 'plannerResult', 'hourDetails', 'trendchart']) {
+  'tripPeriod', 'startTime', 'endTime', 'weekend', 'queryWeather', 'plannerResult', 'hourDetails', 'resultDays', 'weatherRange', 'weatherWindowLabel']) {
   if (!plannerHtml.includes('id="' + id + '"')) fail.push('规划首页缺少 ' + id);
 }
 if (!/type="module" src="\.\/assets\/planner\.js(?:\?[^"]*)?"/.test(plannerHtml)) fail.push('缺少出行规划模块');
-if (!/<details id="plannerEvidence"/.test(plannerHtml) || /<details[^>]+ open/.test(plannerHtml)) {
-  fail.push('规划首页的数据依据应默认折叠');
+if (/查看数据依据|plannerEvidence|planner-evidence/.test(plannerHtml)) {
+  fail.push('规划首页不应重复显示「查看数据依据」区块');
 }
+if (!plannerHtml.includes('https://open-meteo.com/')) fail.push('规划首页缺少预报来源');
 if (!plannerHtml.includes('guangzhou.html') || !plannerHtml.includes('role="status"')) {
   fail.push('规划首页缺少广州入口或状态提示');
 }

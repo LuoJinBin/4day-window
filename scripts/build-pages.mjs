@@ -15,6 +15,8 @@ const ASSETS = [
   'planner-data.js',
   'planner-model.js',
   'planner.js',
+  'planner-map.js',
+  'guangzhou-districts.js', 'guangzhou-districts.LICENSE.txt',
   // Keep the original Guangzhou-only view available at /guangzhou.html.
   'snapshot-data.js',
   'app-backtest.js',
@@ -34,6 +36,7 @@ async function copyAssets() {
     const target = path.join(OUTPUT, 'assets', name);
     const stat = await fs.stat(source);
     if (!stat.isFile()) throw new Error('缺少网站资源：' + source);
+    await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.copyFile(source, target);
   }
   for (const name of OPTIONAL_ASSETS) {
@@ -88,8 +91,8 @@ async function build() {
 
   const publishedHtml = await fs.readFile(path.join(OUTPUT, 'index.html'), 'utf8');
   for (const marker of [
-    'id="cityInput"', 'id="startDate"', 'id="endDate"', 'id="tripDays"',
-    'id="tripPeriod"', 'id="minTemp"', 'id="maxTemp"', 'id="windowSwitch"', 'id="hourDetails"', 'id="horizonDays"', 'id="trendchart"', 'value="workdays"', 'value="avoid"', 'value="any"',
+    'id="cityInput"', 'id="weatherMap"', 'id="startDate"', 'id="endDate"', 'id="tripDays"',
+    'id="tripPeriod"', 'id="minTemp"', 'id="maxTemp"', 'id="windowSwitch"', 'id="hourDetails"', 'id="resultDays"', 'id="weatherRange"', 'id="weatherWindowLabel"', 'value="workdays"', 'value="avoid"', 'value="any"',
     origin.origin + '/api/forecast', origin.origin + '/api/geocoding'
   ]) {
     if (!publishedHtml.includes(marker)) throw new Error('全球城市规划首页缺少必要内容：' + marker);
@@ -110,7 +113,7 @@ async function build() {
   if (entries.some(name => ['api', 'server', 'data', 'node_modules'].includes(name))) {
     throw new Error('静态发布包不应包含后端目录');
   }
-  console.log('GitHub Pages 构建完成：全球城市规划首页 + 广州旧版页面');
+  console.log('GitHub Pages 构建完成：晴窗 · 天气出行规划 + 广州四区兼容页');
 }
 
 build().catch(error => {

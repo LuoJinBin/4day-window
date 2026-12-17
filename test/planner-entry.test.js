@@ -33,3 +33,12 @@ test('planner page loads the complete weather scoring dependencies without the l
   assert.equal(result.rainy, false);
   assert.equal(scoring.rankTripWindows([]), null);
 });
+
+test('完整逐日预报、行程标记和逐小时只共用一组图表入口', () => {
+  const homepage = readPublic('index.html');
+  assert.match(homepage, /<h2 id="comparisonTitle">每日天气<\/h2>/);
+  for (const id of ['resultDays', 'weatherWindowLabel', 'hourDetails']) {
+    assert.equal(homepage.split('id="' + id + '"').length, 2);
+  }
+  assert.doesNotMatch(homepage, /id="(?:horizonDays|trendchart)"/);
+});

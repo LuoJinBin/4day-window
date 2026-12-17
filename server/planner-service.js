@@ -1,6 +1,6 @@
 import { aggPoints, CODE, MDL } from '../src/core/logic.js';
 import { addDays, dateDistance, GUANGZHOU, localParts, validCity, validDate } from '../public/assets/planner-calendar.js';
-import { cityMatches } from '../public/assets/planner-data.js';
+import { searchCityIndex } from '../public/assets/planner-data.js';
 import { severeWeather } from '../public/assets/planner-model.js';
 import { fetchForecast, requestOpenMeteo } from './openmeteo.js';
 
@@ -37,7 +37,7 @@ export function forecastQuery(params, cfg, now) {
   if (start < today || end > last || dateDistance(start, end) < 0) {
     throw requestError('日期超出当地预报范围', 422);
   }
-  const guangzhou = timezone === GUANGZHOU.timezone &&
+  const guangzhou = params.get('scope') !== 'point' && timezone === GUANGZHOU.timezone &&
     latitude === GUANGZHOU.latitude && longitude === GUANGZHOU.longitude;
   return { latitude, longitude, timezone, today, start, end, kind, guangzhou };
 }
@@ -81,6 +81,7 @@ function createCache({ now, ttl, staleTtl, limit }) {
 }
 
 function cityFromResult(r) {
+  if (!r || r.id == null || !String(r.id).trim()) return null;
   if (String(r.id) === GUANGZHOU.id) return GUANGZHOU;
   return {
     id: String(r.id), name: r.name, region: r.admin1 || r.admin2 || '', country: r.country || r.country_code || '',
@@ -120,8 +121,17 @@ async function loadDaily(cfg, query, points, fetchImpl) {
 }
 
 async function loadHourly(cfg, query, points, fetchImpl, now) {
-  const requestedEnd = addDays(query.end, 1);
+  // Overnight periods can extend to the end of the next LOCAL day.
+  // Rain for the final intersecting hour is stamped at the NEXT UTC hour.
+  // Fetch another UTC day only if 23:00Z (the last observation in the
+  // existing request) still belongs to that local day or an earlier one.
+  const lastLocalDay = addDays(query.end, 1);
   const upstreamEnd = addDays(localParts(now, 'UTC').date, 15);
+  let requestedEnd = lastLocalDay;
+  if (requestedEnd < upstreamEnd &&
+      localParts(Date.parse(requestedEnd + 'T23:00Z'), query.timezone).date <= lastLocalDay) {
+    requestedEnd = addDays(requestedEnd, 1);
+  }
   if (addDays(query.start, -1) > upstreamEnd) throw requestError('无逐小时预报覆盖', 422);
   const params = new URLSearchParams({
     latitude: points.map(p => p.lat).join(','), longitude: points.map(p => p.lon).join(','),
@@ -186,7 +196,7 @@ export function createPlannerService(cfg, { fetchImpl = fetch, now = Date.now } 
       const query = forecastQuery(params, cfg, now());
       const { kind, latitude, longitude, timezone, today, start, end, guangzhou } = query;
       const points = guangzhou ? cfg.points : [{ lat: latitude, lon: longitude }];
-      const key = JSON.stringify([kind, latitude, longitude, timezone, today, start, end]);
+      const key = JSON.stringify([kind, latitude, longitude, timezone, today, start, end, guangzhou]);
       const result = await forecastCache(key, async () => {
         const payload = kind === 'daily'
           ? await loadDaily(upstream, query, points, fetchImpl)
@@ -201,12 +211,16 @@ export function createPlannerService(cfg, { fetchImpl = fetch, now = Date.now } 
     async search(params) {
       const query = (params.get('q') || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
       if (!query || query.length > 80) throw requestError('请输入有效的城市名称');
-      return cityMatches(query, term => geocodeCache(term.toLocaleLowerCase('en'), async () => {
-        const geocode = new URLSearchParams({ name: term, count: '15', language: 'zh', format: 'json' });
+      return searchCityIndex(query, name => geocodeCache(name.toLocaleLowerCase('en'), async () => {
+        const geocode = new URLSearchParams({ name, count: '15', language: 'zh', format: 'json' });
         const data = await requestOpenMeteo('https://geocoding-api.open-meteo.com/v1/search?' + geocode, {
           fetchImpl, timeoutMs: 4500, attempts: 2
         });
-        return { cities: (data.results || []).map(cityFromResult).filter(validCity) };
+        if (typeof data !== 'object' || Array.isArray(data) || data.error || (data.results != null && !Array.isArray(data.results))) {
+          throw requestError('地名服务返回无效结果', 502);
+        }
+        // cityMatches validates the origin data before exposing any city.
+        return { cities: (data.results || []).map(cityFromResult) };
       }));
     }
   };

@@ -1,0 +1,7 @@
+Guangzhou district boundary data: © OpenStreetMap contributors, Lee Beryman / geoBoundaries gbOpen.
+ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Attribution: https://www.openstreetmap.org/copyright
+Dataset: CHN-ADM3-62558664; represents 2017 (not a legal or navigational reference).
+Source: https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CHN/ADM3/geoBoundaries-CHN-ADM3_simplified.geojson
+Source SHA256: 9ba89add862d9fd54bc414f1ceaa30598b483a91b5905541b87d564319e04c40
+Adaptations: 11 Guangzhou features selected, WGS84 coordinates rounded to four decimal places; Chinese names, IDs and representative forecast locations added. Adapted data is available in guangzhou-districts.js under the same ODbL.

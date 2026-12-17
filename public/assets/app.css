@@ -429,8 +429,8 @@ footer b{color:var(--ink2)}
 .planner-result p:not(.planner-result-label) { max-width: 68ch; margin: 7px 0 0; color: var(--planner-ink); font-size: .875rem; }
 .planner-result-foot { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 6px; color: var(--planner-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .planner-result-foot span + span::before { content: "·"; margin-right: 9px; color: #727c8b; }
-.planner-comparison, .planner-packing, .planner-evidence { padding: 12px 0; border-bottom: 1px solid var(--planner-line); }
-.planner :is(.planner-packing, .planner-comparison, .planner-evidence) h2 { margin: 0; font-size: 1.03rem; font-weight: 740; letter-spacing: -.025em; }
+.planner-comparison, .planner-packing { padding: 12px 0; border-bottom: 1px solid var(--planner-line); }
+.planner :is(.planner-packing, .planner-comparison) h2 { margin: 0; font-size: 1.03rem; font-weight: 740; letter-spacing: -.025em; }
 .planner-hour-hint { margin: 2px 0 8px; }
 .planner-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 123px), 1fr)); border-top: 1px solid var(--planner-line); }
 .planner .planner-days button { display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; padding: 8px 9px; border: 0; border-right: 1px solid var(--planner-line); border-bottom: 1px solid var(--planner-line); border-radius: 0; text-align: left; background: transparent; }
@@ -460,10 +460,6 @@ footer b{color:var(--ink2)}
 .planner-packing-list li { min-width: 0; padding: 5px 0; border-bottom: 1px solid var(--planner-line); }
 .planner-packing-list strong { display: block; font-size: .82rem; }
 .planner-packing-list small { display: block; margin-top: 1px; color: var(--planner-muted); font-size: .75rem; }
-.planner-evidence { margin-bottom: 20px; }
-.planner-evidence summary { min-height: 24px; color: var(--planner-blue); font-size: .83rem; font-weight: 700; cursor: pointer; }
-.planner-evidence-body p { color: var(--planner-muted); font-size: .8rem; }
-.planner-evidence-body a { color: var(--planner-blue); text-underline-offset: 3px; }
 
 @media (min-width: 800px) {
   .planner-width { width: min(calc(100% - 64px), 1080px); }
@@ -507,7 +503,7 @@ footer b{color:var(--ink2)}
 .planner-options { gap: 12px 10px; }
 .planner input:not([type=radio]), .planner select, .planner-segments, .planner .planner-submit { min-height: 42px; }
 .planner-advanced { grid-column: 1 / -1; min-width: 0; }
-.planner :is(.planner-advanced, .planner-alternatives, .planner-packing, .planner-evidence, .planner-result-details) > summary {
+.planner :is(.planner-advanced, .planner-alternatives, .planner-packing, .planner-result-details) > summary {
   padding-block: 9px; color: var(--planner-blue); font-size: .875rem; font-weight: 650; cursor: pointer;
 }
 .planner-advanced summary small { margin-inline-start: .45rem; color: var(--planner-muted); font: inherit; font-weight: 450; }
@@ -529,7 +525,7 @@ footer b{color:var(--ink2)}
 .planner-day-date, .planner-day-rain { font-size: .83rem; }
 .planner-day-weather { font-size: .9rem; }
 .planner-day-temperature { font-size: 1.06rem; }
-.planner-packing, .planner-evidence { padding-block: 3px; }
+.planner-packing { padding-block: 3px; }
 .planner-packing #packingAdvice { padding: 0 0 12px; }
 .planner-packing-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 5px 17px; }
 .planner-packing-list strong { font-size: .94rem; }
@@ -593,8 +589,7 @@ footer b{color:var(--ink2)}
 .planner-fieldsite .planner-status { margin:2px 0 12px; font-size:.84rem; }
 .planner-fieldsite .planner-status[data-kind=error] { padding:10px 12px;border:1px solid #d4aea1;border-radius:6px;color:#763522;background:#fff3ed; }
 .planner-fieldsite #plannerResult { display:grid;grid-template-columns:minmax(230px,.83fr) minmax(0,1.65fr);align-items:start;column-gap:0;background:#fffef8;border:1px solid #c4d7ca;border-radius:12px; }
-.planner-fieldsite #plannerResult > :is(.planner-packing,.planner-evidence) { grid-column:1 / -1;margin:0 25px; }
-.planner-fieldsite #plannerResult > .planner-evidence { border-bottom:0; }
+.planner-fieldsite #plannerResult > .planner-packing { grid-column:1 / -1;margin:0 25px; }
 .planner-fieldsite .planner-result { border:0;min-width:0;margin:0;padding:25px 23px 16px;background:transparent;border-radius:0; }
 .planner-fieldsite .planner-result h2 { margin:0;font-size:clamp(1.95rem,4.15vw,3.2rem);letter-spacing:-.037em;line-height:1.13;text-wrap:balance; }
 .planner-fieldsite .planner-result h2[data-tier=unsuitable] { color:#864b28; }
@@ -647,7 +642,7 @@ footer b{color:var(--ink2)}
   .planner-fieldsite .planner-comparison { margin:0;padding:8px 12px 6px;border-left:0; }
   .planner-fieldsite .planner-hour-hint { font-size:.70rem; }
   .planner-fieldsite .planner-days button { padding:7px 2px 8px; }
-  .planner-fieldsite #plannerResult > :is(.planner-packing,.planner-evidence) { margin:0 14px; }
+  .planner-fieldsite #plannerResult > .planner-packing { margin:0 14px; }
 }
 
 /* Almanac: a single forecast composition, drawn from the forecast itself. */
@@ -699,7 +694,7 @@ footer b{color:var(--ink2)}
 .planner-rain-area { fill:#c5d9e9;fill-opacity:.65; }
 .planner-rain-stroke { stroke:#3b779e;stroke-width:1.5;fill:none;vector-effect:non-scaling-stroke; }
 .planner-rain-point { fill:#3b779e; }
-.planner-almanac #plannerResult > :is(.planner-packing,.planner-evidence) { margin-inline:25px; }
+.planner-almanac #plannerResult > .planner-packing { margin-inline:25px; }
 @media(max-width:700px) {
  .planner-almanac .planner-width { width:calc(100% - 30px); }
  .planner-almanac .planner-header .planner-width { min-height:51px; }
@@ -714,5 +709,5 @@ footer b{color:var(--ink2)}
  .planner-almanac .planner-comparison { padding:11px 12px 6px; }
  .planner-almanac .planner-comparison h2 { font-size:1.13rem; }
  .planner-almanac .planner-days button { padding-top:5px; }
- .planner-almanac #plannerResult > :is(.planner-packing,.planner-evidence) { margin-inline:14px; }
+ .planner-almanac #plannerResult > .planner-packing { margin-inline:14px; }
 }

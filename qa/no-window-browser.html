@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴窗 · 预览验收仪</title>
+<style>body{font:15px system-ui;color:#16323b;background:#f6f8f6;margin:20px}button{padding:8px 14px}iframe{display:block;width:390px;height:650px;border:1px solid #8bb;margin:12px 0}pre{white-space:pre-wrap;max-width:95vw}</style>
+<h1>晴窗 · 无推荐时段验收</h1><p>运行在当前预览，不改产品。真实应用界面；程序分发事件，不代表物理手机。</p>
+<button id="go">运行无推荐后点日验收</button><p id="progress" role="status">待开始</p><pre id="out"></pre><iframe id="app" title="实际晴窗，390 像素"></iframe>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), output=$('#out'), stat=$('#progress'), app=$('#app'), action=$('#go');
+const logs={},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const show=()=>output.textContent=JSON.stringify(logs,null,2), round=n=>Number(n.toFixed(1));
+const until=async (probe,limit=18000)=>{const start=performance.now();while(!probe()){if(performance.now()-start>limit)throw Error('等待真实页面状态超时');await sleep(25)}};
+const locals=new Set(['127.0.0.1','localhost','[::1]']);
+const allowed=locals.has(location.hostname)||(
+  new URLSearchParams(location.search).get('isolated')==='1' &&
+  !/(^|\.)(github\.io|vercel\.app|chatgpt\.site)$/.test(location.hostname));
+const permit=new URLSearchParams(location.search).get('isolated')==='1'&&allowed;
+action.disabled=!permit;if(!permit)stat.textContent='仅允许测试预览；URL 必须显式附 ?isolated=1。';
+async function run(){
+  action.disabled=true;let cleanup=()=>{};const old=localStorage.getItem('qingchuang.preferences.v1');
+  try{
+    const save=(phase,data)=>{logs[phase]=data;show()};
+    stat.textContent='装载实际预览';app.src='./';
+    await until(()=>{let d=app.contentDocument;return d?.querySelector('#resultDays button[data-date]')&&d.querySelector('#status')?.dataset.kind!=='loading'},40000);
+    const w=app.contentWindow,d=app.contentDocument,el=id=>d.getElementById(id);
+    const daily=/\/api\/forecast\/?$/, fcKind=url=>{try{const u=new URL(String(url),w.location.href);return daily.test(u.pathname)?u.searchParams.get('kind')||'unknown':null}catch{return null}};
+    const rawFetch=w.fetch; const attempts=[];let fe=0;
+    w.fetch=function(req,...args){const k=fcKind(req?.url??req);if(k)attempts.push({kind:k,t:w.performance.now()});return Reflect.apply(rawFetch,this,[req,...args])};
+    const trouble=()=>fe++;w.addEventListener('error',trouble);w.addEventListener('unhandledrejection',trouble);
+    cleanup=()=>{w.fetch=rawFetch;w.removeEventListener('error',trouble);w.removeEventListener('unhandledrejection',trouble)};
+    w.performance.setResourceTimingBufferSize(3000);
+    const count=(list)=>Object.fromEntries(['daily','hourly','unknown'].map(k=>[k,list.filter(x=>x===k).length]));
+    const traffic=(t0,t1)=>({fetch:count(attempts.filter(a=>a.t>=t0&&a.t<t1).map(a=>a.kind)),
+      resource:count(w.performance.getEntriesByType('resource').filter(r=>r.startTime>=t0&&r.startTime<t1).map(r=>fcKind(r.name)))});
+    const now=()=>w.performance.now(), photos=()=>[...d.querySelectorAll('#resultDays button[data-date]')].map(b=>[b.dataset.date,b,b.querySelector('svg')]);
+    const compare=old=>{let n=photos();return {dayCount:n.length,dates:n.map(x=>x[0]).join()===old.map(x=>x[0]).join(),buttons:old.filter((o,i)=>o[1]===n[i]?.[1]).length,icons:old.filter((o,i)=>Boolean(o[2])&&o[2]===n[i]?.[2]).length}};
+    const idle=()=>el('status').dataset.kind!=='loading' && !el('queryWeather').disabled && !el('plannerResult').hidden;
+    const paint=()=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('rAF 超时：请保持预览标签可见')),5000);w.requestAnimationFrame(()=>w.requestAnimationFrame(()=>{clearTimeout(t);res()}))});
+    const opt=(id,val)=>{const e=el(id);if(e.value===String(val))throw Error('筛选没有真实改变：'+id);e.value=String(val);if(e.value!==String(val))throw Error('无对应选项：'+id);e.dispatchEvent(new w.Event('change',{bubbles:true}))};
+    const flip=(id,a,b)=>()=>opt(id,el(id).value===a?b:a);
+    const goal=()=>d.querySelector('button[data-weather-goal][aria-pressed="false"]').click();
+    const settled=async fire=>{
+      let observer,timer;
+      try{
+        const commit=new Promise((res,rej)=>{
+          // Observe before dispatch. The final (non-loading) status or actual result mutation is required,
+          // never just an immediate aria-pressed change on the clicked input.
+          observer=new w.MutationObserver(records=>{
+            const meaningful=records.some(r=>r.type==='childList'||r.type==='characterData');
+            if(meaningful&&idle())res()
+          });
+          observer.observe(el('status'),{childList:true,characterData:true,subtree:true});
+          observer.observe(el('bestWindow'),{childList:true,characterData:true,subtree:true});
+          timer=setTimeout(()=>rej(Error('本次条件没有独立提交结果：'+el('status').textContent)),22000);
+        });
+        const t0=now();fire();await commit;await paint();return round(now()-t0)
+      }finally{observer?.disconnect();clearTimeout(timer)}
+    };
+    const hdr=()=>({city:el('weatherRange').textContent,cityId:el('plannerResult').dataset.city,source:el('weatherUpdated').textContent,status:el('status').textContent,viewport:w.innerWidth,dateCount:photos().length});
+    save('baseline',hdr());if(!photos().length||photos().some(x=>!x[2]))throw Error('预览未提供带图标的日期按钮');
+    if(el('tripPeriod').value!=='all')await settled(()=>opt('tripPeriod','all'));
+    if(!d.querySelector('input[name="mode"][value="auto"]').checked)await settled(()=>d.querySelector('input[name="mode"][value="auto"]').click());
+    if(el('weekend').value!=='any')await settled(()=>opt('weekend','any'));
+    if(el('minTemp').value||el('maxTemp').value)await settled(()=>el('clearTemp').click());
+    const afterForm=()=>!el('queryWeather').disabled && el('status').dataset.kind!=='loading';
+    stat.textContent='切到上午，令最高温不可能满足，核实无推荐时还能查看逐日天气';
+    if(el('tripPeriod').value!=='morning')await settled(()=>opt('tripPeriod','morning'));
+    await settled(()=>opt('maxTemp','-40'));
+    const reject=el('status').textContent;
+    if(el('status').dataset.kind!=='error'||!/气温/.test(reject)||!el('bestWindow').hidden||!afterForm())throw Error('未实际进入气温条件无推荐状态：'+reject);
+    const dates=photos();if(dates.length<2)throw Error('不足两天，无明日采样');
+    const tomorrow=dates[1],start=now();tomorrow[1].click();await until(()=>fe>0||(!el('hourDetails').hidden && (el('hourDetails').querySelector('tbody tr')||/没有逐小时预报|没有可用小时|重试/.test(el('hourDetails').textContent))),22000);
+    const rows=[...el('hourDetails').querySelectorAll('tbody tr')], times=rows.map(row=>row.cells[0]?.textContent||'');
+    const msg=el('hourDetails').textContent, missing=/这段时间没有逐小时预报|没有可用小时/.test(msg);
+    const correct=times.length===6&&times.every((t,i)=>t===String(i+6).padStart(2,'0')+':00');
+    const ok=fe===0&&(correct||missing)&&!el('hourDetails').querySelector('button')&&tomorrow[1].getAttribute('aria-expanded')==='true';
+    save('noWindowClick',{date:tomorrow[0],selected:'morning',maxTemp:-40,noWindow:reject,visible:!el('hourDetails').hidden,times,realMissing:missing,jsErrors:fe,requestCounts:traffic(start,now()),ok});
+    stat.textContent=ok?'通过：无推荐情况下单日时段详情可用':'未通过：时段、缺测提示或运行时错误不符合';
+  }catch(e){logs.error=String(e);stat.textContent='未通过：'+e.message;show()}
+  finally{cleanup();try{if(old===null)localStorage.removeItem('qingchuang.preferences.v1');else localStorage.setItem('qingchuang.preferences.v1',old)}catch{}}
+}
+action.addEventListener('click',run,{once:true});
+</script></html>

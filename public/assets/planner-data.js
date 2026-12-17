@@ -1,14 +1,17 @@
 import { addDays, HOUR_MS, localParts, validCity, validDate } from './planner-calendar.js';
 
-// The upstream Chinese index distinguishes 东京 (e.g. Jiangsu) and 東京 (Japan).
-// Preserve the user's matches and add the alternate spelling only if necessary.
-// Do not bake coordinates or forecasts into the display layer.
+// GeoNames may index a Chinese city only with or only without 市.
+// Broaden empty or ambiguous Chinese searches without discarding exact matches.
 export async function cityMatches(query, lookup, signal) {
   const term = query.normalize('NFKC').trim().replace(/\s+/g, ' ');
   const tokyo = /^(?:日本\s*)?[东東]京(?:都|市)?$/.test(term);
   const matches = await lookup(term);
   let stale = Boolean(matches.stale);
   const results = matches.cities.filter(validCity);
+  let municipalityChecked = matches.municipalityChecked === term;
+  // A current server already tried the alternate spelling. Older or raw
+  // endpoints omit the marker, so their client-side fallback still runs.
+  if (!matches.cities.length && matches.checkedQuery === term) return { cities: [], stale };
   const isTokyo = city => city.timezone === 'Asia/Tokyo' && city.id === '1850147';
   if (tokyo && !results.some(isTokyo) && term !== '東京' && !signal?.aborted) {
     try {
@@ -19,12 +22,50 @@ export async function cityMatches(query, lookup, signal) {
       if (signal?.aborted || !results.length) throw error;
     }
   }
+  if (!tokyo && !results.length && /^[\p{Script=Han}]{2,8}$/u.test(term) && !signal?.aborted) {
+    const alternate = /^厦門(?:市)?$|^廈門(?:市)?$/.test(term) ? '厦门市'
+      : term.endsWith('市') ? term.slice(0, -1) : term + '市';
+    if (alternate.length >= 2) {
+      const broadened = await lookup(alternate);
+      results.push(...broadened.cities.filter(validCity));
+      stale ||= Boolean(broadened.stale);
+      if (alternate === term + '市') municipalityChecked = true;
+    }
+  }
+  // A bare Chinese name can return an exact homonym in the wrong province,
+  // while the city itself is indexed only with 市. Preserve both.
+  if (!tokyo && !municipalityChecked && /^[\p{Script=Han}]{2,8}$/u.test(term) &&
+      !term.endsWith('市') && !signal?.aborted &&
+      results.some(city => city.countryCode === 'CN' && city.name === term) &&
+      !results.some(city => city.countryCode === 'CN' && city.name === term + '市')) {
+    try {
+      const municipal = await lookup(term + '市');
+      results.unshift(...municipal.cities.filter(city =>
+        validCity(city) && city.countryCode === 'CN' && city.name === term + '市'));
+      stale ||= Boolean(municipal.stale);
+      municipalityChecked = true;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      // Keep the verified original matches if the supplemental lookup fails.
+    }
+  }
   const cities = [...new Map(results.map(city => [city.id, city])).values()];
   if (tokyo) {
     cities.sort((a, b) => Number(isTokyo(b)) - Number(isTokyo(a)));
     if (isTokyo(cities[0] || {})) cities[0] = { ...cities[0], name: '东京' };
   }
-  return { cities, stale };
+  return municipalityChecked ? { cities, stale, municipalityChecked: term } : { cities, stale };
+}
+
+// GeoNames indexes the Fujian city as 厦门市. Normalize only its verified
+// Chinese spellings; Xiamen has independent homonyms in several provinces.
+// Used at *both* API boundaries so static clients also work with older servers.
+export async function searchCityIndex(query, lookup, signal) {
+  const normalized = query.normalize('NFKC').trim().replace(/\s+/g, ' ');
+  const xiamen = /^(福建省?\s*)?[厦廈][门門]市?$/.exec(normalized);
+  const result = await cityMatches(xiamen ? '厦门市' : normalized, lookup, signal);
+  const cities = xiamen?.[1] ? result.cities.filter(city => city.id === '1790645') : result.cities;
+  return cities.length ? { ...result, cities } : { ...result, cities, checkedQuery: normalized };
 }
 
 // Re-check both origin and dates on cache reads, not just on the original fetch.

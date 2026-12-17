@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晴窗 · 预览验收仪</title>
+<style>body{font:15px system-ui;color:#16323b;background:#f6f8f6;margin:20px}button{padding:8px 14px}iframe{display:block;width:390px;height:650px;border:1px solid #8bb;margin:12px 0}pre{white-space:pre-wrap;max-width:95vw}</style>
+<h1>晴窗 · 隔离预览验收</h1><p>运行在当前预览，不改产品。真实应用界面；程序分发事件，不代表物理手机。</p>
+<button id="go">运行逐次验收</button><p id="progress" role="status">待开始</p><pre id="out"></pre><iframe id="app" title="实际晴窗，390 像素"></iframe>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), output=$('#out'), stat=$('#progress'), app=$('#app'), action=$('#go');
+const logs={},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const show=()=>output.textContent=JSON.stringify(logs,null,2), round=n=>Number(n.toFixed(1));
+const until=async (probe,limit=18000)=>{const start=performance.now();while(!probe()){if(performance.now()-start>limit)throw Error('等待真实页面状态超时');await sleep(25)}};
+const locals=new Set(['127.0.0.1','localhost','[::1]']);
+const allowed=locals.has(location.hostname)||(
+  new URLSearchParams(location.search).get('isolated')==='1' &&
+  !/(^|\.)(github\.io|vercel\.app|chatgpt\.site)$/.test(location.hostname));
+const permit=new URLSearchParams(location.search).get('isolated')==='1'&&allowed;
+action.disabled=!permit;if(!permit)stat.textContent='仅允许测试预览；URL 必须显式附 ?isolated=1。';
+async function run(){
+  action.disabled=true;let cleanup=()=>{};const old=localStorage.getItem('qingchuang.preferences.v1');
+  try{
+    const save=(phase,data)=>{logs[phase]=data;show()};
+    stat.textContent='装载实际预览';app.src='./';
+    await until(()=>{let d=app.contentDocument;return d?.querySelector('#resultDays button[data-date]')&&d.querySelector('#status')?.dataset.kind!=='loading'},40000);
+    const w=app.contentWindow,d=app.contentDocument,el=id=>d.getElementById(id);
+    const daily=/\/api\/forecast\/?$/, fcKind=url=>{try{const u=new URL(String(url),w.location.href);return daily.test(u.pathname)?u.searchParams.get('kind')||'unknown':null}catch{return null}};
+    const rawFetch=w.fetch; const attempts=[];let fe=0;
+    w.fetch=function(req,...args){const k=fcKind(req?.url??req);if(k)attempts.push({kind:k,t:w.performance.now()});return Reflect.apply(rawFetch,this,[req,...args])};
+    const trouble=()=>fe++;w.addEventListener('error',trouble);w.addEventListener('unhandledrejection',trouble);
+    cleanup=()=>{w.fetch=rawFetch;w.removeEventListener('error',trouble);w.removeEventListener('unhandledrejection',trouble)};
+    w.performance.setResourceTimingBufferSize(3000);
+    const count=(list)=>Object.fromEntries(['daily','hourly','unknown'].map(k=>[k,list.filter(x=>x===k).length]));
+    const traffic=(t0,t1)=>({fetch:count(attempts.filter(a=>a.t>=t0&&a.t<t1).map(a=>a.kind)),
+      resource:count(w.performance.getEntriesByType('resource').filter(r=>r.startTime>=t0&&r.startTime<t1).map(r=>fcKind(r.name)))});
+    const now=()=>w.performance.now(), photos=()=>[...d.querySelectorAll('#resultDays button[data-date]')].map(b=>[b.dataset.date,b,b.querySelector('svg')]);
+    const compare=old=>{let n=photos();return {dayCount:n.length,dates:n.map(x=>x[0]).join()===old.map(x=>x[0]).join(),buttons:old.filter((o,i)=>o[1]===n[i]?.[1]).length,icons:old.filter((o,i)=>Boolean(o[2])&&o[2]===n[i]?.[2]).length}};
+    const idle=()=>el('status').dataset.kind!=='loading' && !el('queryWeather').disabled && !el('plannerResult').hidden;
+    const paint=()=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Error('rAF 超时：请保持预览标签可见')),5000);w.requestAnimationFrame(()=>w.requestAnimationFrame(()=>{clearTimeout(t);res()}))});
+    const opt=(id,val)=>{const e=el(id);if(e.value===String(val))throw Error('筛选没有真实改变：'+id);e.value=String(val);if(e.value!==String(val))throw Error('无对应选项：'+id);e.dispatchEvent(new w.Event('change',{bubbles:true}))};
+    const flip=(id,a,b)=>()=>opt(id,el(id).value===a?b:a);
+    const goal=()=>d.querySelector('button[data-weather-goal][aria-pressed="false"]').click();
+    const settled=async fire=>{
+      let observer,timer;
+      try{
+        const commit=new Promise((res,rej)=>{
+          // Observe before dispatch. The final (non-loading) status or actual result mutation is required,
+          // never just an immediate aria-pressed change on the clicked input.
+          observer=new w.MutationObserver(records=>{
+            const meaningful=records.some(r=>r.type==='childList'||r.type==='characterData');
+            if(meaningful&&idle())res()
+          });
+          observer.observe(el('status'),{childList:true,characterData:true,subtree:true});
+          observer.observe(el('bestWindow'),{childList:true,characterData:true,subtree:true});
+          timer=setTimeout(()=>rej(Error('本次条件没有独立提交结果：'+el('status').textContent)),22000);
+        });
+        const t0=now();fire();await commit;await paint();return round(now()-t0)
+      }finally{observer?.disconnect();clearTimeout(timer)}
+    };
+    const hdr=()=>({city:el('weatherRange').textContent,cityId:el('plannerResult').dataset.city,source:el('weatherUpdated').textContent,status:el('status').textContent,viewport:w.innerWidth,dateCount:photos().length});
+    save('baseline',hdr());if(!photos().length||photos().some(x=>!x[2]))throw Error('预览未提供带图标的日期按钮');
+    if(el('tripPeriod').value!=='all')await settled(()=>opt('tripPeriod','all'));
+    if(!d.querySelector('input[name="mode"][value="auto"]').checked)await settled(()=>d.querySelector('input[name="mode"][value="auto"]').click());
+    if(el('weekend').value!=='any')await settled(()=>opt('weekend','any'));
+    if(el('minTemp').value||el('maxTemp').value)await settled(()=>el('clearTemp').click());
+    const fields=()=>({first:el('startDate').min,last:el('endDate').max,firstMax:el('startDate').max,lastMin:el('endDate').min,start:el('startDate').value,end:el('endDate').value});
+    const calendar=fields(),refs=photos(),strip=el('resultDays').parentElement;
+    const aligned=calendar.first===refs[0][0]&&calendar.last===refs.at(-1)[0]&&calendar.firstMax===calendar.last&&calendar.lastMin===calendar.first;
+    if(el('status').dataset.kind==='error')throw Error('当前预报未能新鲜载入，不能把离线/陈旧天气当作热筛选基准：'+el('status').textContent);
+    if(!aligned)throw Error('日历起止范围与可点的每日天气不一致：'+JSON.stringify(calendar));strip.scrollLeft=Math.min(145,strip.scrollWidth-strip.clientWidth);await paint();
+    const oldScroll=strip.scrollLeft;const fails=[];function assert(b,why){if(!b)fails.push(why)}
+    const controls=[['目标',goal],['天数',flip('tripDays','2','3')],['温度',flip('minTemp','-70','-69')],['周末',flip('weekend','any','avoid')]];
+    const n0=now(),times=[],scrollDrift=[],samples=[];
+    for(let i=0;i<20;i++){
+      stat.textContent='已分别提交 '+i+'/20 个筛选';const [label,fire]=controls[i%controls.length];let ms=await settled(fire);times.push(ms);
+      let c=compare(refs);scrollDrift.push(Math.abs(strip.scrollLeft-oldScroll));samples.push({n:i+1,label,ms,...c});
+      assert(c.dates&&c.buttons===refs.length&&c.icons===refs.length,'筛选'+(i+1)+'重建节点或改变日期');
+      assert(el('status').dataset.kind!=='error','筛选'+(i+1)+' 错误：'+el('status').textContent);
+      assert(JSON.stringify(calendar)===JSON.stringify(fields()),'筛选'+(i+1)+' 意外修改了日历边界或选中日期');
+      if(attempts.filter(x=>x.t>=n0).length>2){save('earlyStop',{n:i+1,reason:'同城市反复请求，停止施压',samples,traffic:traffic(n0,Infinity)});throw Error('多个本地筛选触发预报请求，停止后续循环')}
+    }
+    await sleep(80);const n1=now(),mixedTraffic=traffic(n0,n1);const maxDrift=Math.max(...scrollDrift);
+    assert(!Object.values(mixedTraffic.fetch).some(Boolean)&&!Object.values(mixedTraffic.resource).some(Boolean),'20 次筛选触发预报请求');
+    assert(maxDrift<=2,'筛选丢失图表滚动位置');
+    save('mixed20',{initialDays:refs.length,commits:times.length,daysAfter:compare(refs),maxScrollDriftPx:round(maxDrift),calendar,calendarMatchesRange:aligned,...mixedTraffic,details:samples});
+    const hotStart=now(),hot=[];for(let i=0;i<30;i++){stat.textContent='热目标切换 '+i+'/30';hot.push(await settled(goal))}
+    await sleep(80);const p=hot.slice().sort((a,b)=>a-b), ht=traffic(hotStart,now());
+    assert(!Object.values(ht.fetch).some(Boolean)&&!Object.values(ht.resource).some(Boolean),'30 次热交互触发请求');
+    save('hot30',{n:hot.length,p50ms:p[14],p95ms:p[28],maxms:p[29],samplesMs:hot,...ht,definition:'连续两次 requestAnimationFrame；从独立目标切换到结果提交后的下一次绘制机会，不是 INP'});
+    const r0=now();stat.textContent='明确刷新';await settled(()=>el('refreshForecast').click());await sleep(100);
+    const refreshed=traffic(r0,now());assert(refreshed.fetch.daily===1&&refreshed.resource.daily===1,'明确刷新未同时观测到一次日预报 fetch 和 ResourceTiming');
+    assert(el('status').dataset.kind!=='error','刷新错误：'+el('status').textContent);save('refresh',{...refreshed,...hdr()});
+    const before=hdr();let pick=[...el('cityShortcuts').querySelectorAll('button')].find(b=>b.getAttribute('aria-pressed')!=='true');
+    if(!pick)throw Error('无法找到可切换城市');const target=pick.textContent,cc=now();stat.textContent='切城：'+target;
+    await settled(()=>pick.click());await sleep(100);
+    const after=hdr();assert(before.cityId!==after.cityId&&after.city.startsWith(target+' · '),'新城市未提交到日期天气图');assert(el('status').dataset.kind!=='error','切城错误：'+el('status').textContent);
+    save('city',{from:before.city,target,to:after.city,fromId:before.cityId,toId:after.cityId,...traffic(cc,now()),note:'切到已缓存城市可为 0 次；核对日期图所标城市及 ID'});
+    assert(!fe,'应用抛出错误或未处理 Promise');save('result',{ok:!fails.length,failures:fails,uncaught:fe,syntheticUI:true});
+    stat.textContent=fails.length?'未通过：详见 result':'通过：20 次独立筛选，30 次热切换和刷新/切城';
+  }catch(e){logs.error=String(e);stat.textContent='未通过：'+e.message;show()}
+  finally{cleanup();try{if(old===null)localStorage.removeItem('qingchuang.preferences.v1');else localStorage.setItem('qingchuang.preferences.v1',old)}catch{}}
+}
+action.addEventListener('click',run,{once:true});
+</script></html>

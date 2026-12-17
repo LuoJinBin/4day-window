@@ -1,9 +1,9 @@
 {
-  "name": "guangzhou-4day-window",
-  "version": "1.0.0",
+  "name": "qingchuang-weather",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "广州未来连续四天适宜出行窗口监测：多模式预报、窗口判定、ERA5 气候统计与回测",
+  "description": "晴窗：查询全球城市和区县天气，按降雨、气温与出行时段筛选连续 1–7 天的出行日期。",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"

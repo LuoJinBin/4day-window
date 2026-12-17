@@ -74,7 +74,8 @@ async function run(width,height,check,fresh=false){
 (async()=>{
     for(const [w,h] of [[1440,930],[390,844],[320,740]]) await run(w,h,async(p,s)=>{
       await p.goto(base); await ready(p); await noOverflow(p);
-      assert.equal(await days(p).count(),4);
+      assert.ok(await days(p).count() >= 14);
+      assert.equal(await p.locator('#resultDays button[data-window]:not([data-window=""])').count(),4);
       assert.ok(await p.locator('#destinationPhoto').isVisible());
       assert.ok(await p.locator('#destinationPhoto path').count() > 0, '广州天际线已渲染');
       if(live) assert.match(await p.locator('#status').innerText(),/获取的预报/);
@@ -100,10 +101,10 @@ async function run(width,height,check,fresh=false){
       assert.equal(await p.locator('#hourDetails').isVisible(),false);
       await p.locator('.planner-packing>summary').click();
       assert.match(await p.locator('#packingAdvice').innerText(),/洗衣机|预报/);
-      await p.locator('#plannerEvidence>summary').click();
-      await p.locator('#trendchart svg').first().waitFor();
-      assert.ok(await p.locator('#horizonDays li').count() >= 14);
-      assert.ok(await p.locator('#guangzhouEvidence a').isVisible());
+      assert.equal(await p.getByText('查看数据依据', {exact:true}).count(),0);
+      assert.ok(await p.locator('.planner-source a[href="https://open-meteo.com/"]').isVisible());
+      await p.locator('#resultDays svg.planner-rain-flow').waitFor();
+      assert.ok(await p.locator('#legacyGuangzhouLink a').isVisible());
       console.log('✓',live?'真实接口':'固定数据',w,h,'日期对比、逐小时、衣物、趋势、尺寸');
       if(live&&w===390){
         await open(p);
@@ -128,8 +129,8 @@ async function run(width,height,check,fresh=false){
         await p.locator('#weekend').selectOption('any');await p.locator('#tripDays').selectOption('7');
         await p.locator('#tripPeriod').selectOption('custom');
         await p.locator('#startTime').fill('22:00');await p.locator('#endTime').fill('03:00');await apply(p);
-        await ready(p);assert.equal(await days(p).count(),7);await noOverflow(p);
-        await days(p).first().click();await p.locator('#hourDetails table').waitFor();
+        await ready(p);assert.equal(await p.locator('#resultDays button[data-window]:not([data-window=""])').count(),7);await noOverflow(p);
+        await p.locator('#resultDays button[data-window-edge=start]').click();await p.locator('#hourDetails table').waitFor();
         assert.match(await p.locator('#hourDetails table').innerText(),/次日 02:00/);
         assert.equal(await p.locator('#hourDetails tbody tr').count(),5);
         await days(p).last().scrollIntoViewIfNeeded();
@@ -147,9 +148,9 @@ async function run(width,height,check,fresh=false){
         await p.locator('#minTemp').fill('28');await p.locator('#maxTemp').fill('22');await apply(p);
         await waitText(p,'#formFeedback','最低气温不能高于最高');
         await p.locator('#minTemp').fill('');await p.locator('#maxTemp').fill('0');await apply(p);
-        await waitText(p,'#formFeedback','符合气温条件');assert.equal(await p.locator('#plannerResult').isVisible(),false);
-        assert.ok(await p.locator('#forecastHorizon').isVisible());
-        assert.equal(await p.locator('#horizonDays li').count(),16);
+        await waitText(p,'#formFeedback','符合气温条件');assert.equal(await p.locator('#plannerResult').isVisible(),true);
+        assert.equal(await days(p).count(),16);
+        assert.equal(await p.locator('#weatherWindowLabel').isVisible(),false);
         await p.getByText('自己选日期',{exact:true}).click();
         const start=p.locator('#startDate'),lo=await start.getAttribute('min');
         await start.fill(plus(lo,2));await apply(p);await p.locator('.planner-temp-status[data-match=no]').waitFor();
@@ -177,13 +178,12 @@ async function run(width,height,check,fresh=false){
       });
       await run(390,844,async(p)=>{
         await p.goto(base);await ready(p); await tabs(p).nth(1).click();
-        assert.ok(await p.locator('.planner-rain-flow').evaluate(n=>n.getAnimations().length));
+        assert.ok(await p.locator('#weatherWindowLabel').evaluate(n=>n.getAnimations().length));
         await p.emulateMedia({reducedMotion:'reduce'}); await tabs(p).first().click();
-        assert.equal(await p.locator('.planner-rain-flow').evaluate(n=>n.getAnimations().length),0);
+        assert.equal(await p.locator('#weatherWindowLabel').evaluate(n=>n.getAnimations().length),0);
         assert.equal(await p.locator('.planner-day-cursor').evaluate(n=>getComputedStyle(n).transitionDuration),'0s');
         await tabs(p).nth(1).click();
-        await p.locator('#alternatives>summary').click();
-        await p.getByRole('button',{name:'使用这段日期作为手动行程'}).click();
+        await p.getByRole('button',{name:'使用图上这段日期'}).click();
         await ready(p);assert.ok(await p.locator('input[name=mode][value=manual]').isChecked());
         console.log('✓ 日期动效、减少动态效果、对比转为手动');
       });

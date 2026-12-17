@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="查询世界各地的天气，找出连续晴天，按出行时段和气温选择日期。">
+  <meta name="description" content="查询全球城市和区县天气，按降雨、晴天、气温和出行时段筛选连续日期；在一张图上看逐日和逐小时预报。">
   <meta name="theme-color" content="#d9eafa">
   <title>晴窗 · 天气出行规划</title>
-  <link rel="stylesheet" href="./assets/planner-window.css?v=20261212-dry1">
+  <link rel="stylesheet" href="./assets/planner-window.css?v=20261217-area5">
 </head>
 <body class="planner planner-fieldsite planner-window">
   <header class="planner-hero">
@@ -176,10 +176,10 @@
         </summary>
       <form id="plannerForm" novalidate>
         <div class="planner-city">
-          <label for="cityInput">目的地</label>
+          <div class="planner-city-heading"><label for="cityInput">目的地</label><button id="weatherMapOpen" type="button" aria-haspopup="dialog">地图选区</button></div>
           <div class="planner-search">
             <span class="search-icon" aria-hidden="true"></span>
-            <input id="cityInput" name="city" type="search" placeholder="搜索城市，如北京、东京" autocomplete="off"
+            <input id="cityInput" name="city" type="search" placeholder="搜索城市或区县，如普宁、番禺" autocomplete="off"
               aria-controls="cityResults" aria-describedby="cityStatus">
             <div id="cityResults" class="planner-search-results" hidden></div>
           </div>
@@ -259,47 +259,41 @@
     <section id="plannerResult" aria-label="查询结果" hidden>
       <section class="planner-card planner-comparison" aria-labelledby="comparisonTitle">
         <div class="planner-compare-head">
-          <div><h2 id="comparisonTitle">行程内逐日天气</h2><p id="comparisonNote" class="planner-help" hidden></p></div>
+          <div><h2 id="comparisonTitle">每日天气</h2><p id="weatherRange" class="planner-help"></p></div>
           <div id="windowSwitch" class="planner-window-switch" role="group" aria-label="对比出行日期" hidden></div>
         </div>
         <div class="planner-plot">
-          <div class="planner-rain-head"><div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div><p class="planner-help planner-hour-hint">点日期查看逐小时天气</p></div>
-          <div class="planner-days-scroll"><div id="resultDays" class="planner-days"></div></div>
+          <div class="planner-chart-meta">
+            <p id="weatherWindowLabel" class="planner-chart-window" hidden></p>
+            <p id="weatherUpdated" class="planner-help"></p>
+          </div>
+          <div class="planner-rain-head"><div class="planner-rain-key"><span aria-hidden="true"></span>最高降雨概率</div><p class="planner-help planner-hour-hint">全天预报 · 左右滑动，点日期看逐小时</p></div>
+          <div class="planner-days-scroll" role="region" aria-label="可左右滚动的每日天气图"><div id="resultDays" class="planner-days"></div></div>
+          <p id="comparisonNote" class="planner-help" hidden></p>
           <div id="daySummary" class="planner-day-summary"></div>
           <div id="hourDetails" class="planner-hour-details" hidden></div>
         </div>
-        <details id="alternatives" class="planner-alternatives" hidden>
-          <summary id="alternativesTitle">其他日期</summary>
-          <div id="alternativesBody"></div>
-        </details>
+        <p class="planner-help planner-source">
+          天气数据：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a><span id="legacyGuangzhouLink" hidden> · <a href="./guangzhou.html">广州原始预报</a></span>
+        </p>
+        <button type="button" id="applyChartDates" class="planner-alt-button" hidden>使用图上这段日期</button>
       </section>
-      <details class="planner-card planner-packing">
+      <details id="plannerPacking" class="planner-card planner-packing" hidden>
         <summary>行李清单</summary>
         <div id="packingAdvice"></div>
       </details>
-      <details id="plannerEvidence" class="planner-card planner-evidence">
-        <summary>查看数据依据</summary>
-        <div class="planner-evidence-body">
-          <p id="dataNote"></p>
-          <p>天气预报由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供。“只选工作日”会排除周六、周日；“优先工作日”只影响排序。</p>
-          <div id="destinationAtlas" hidden><strong id="atlasCity"></strong> · <span id="atlasCoordinates"></span></div>
-          <p id="guangzhouEvidence" hidden><a href="./guangzhou.html">广州四天晴好窗口与原始预报视图</a></p>
-        </div>
-      </details>
     </section>
-    <section id="forecastHorizon" class="planner-horizon" aria-labelledby="horizonTitle" hidden>
-      <header class="planner-horizon-head">
-        <div><p class="planner-horizon-kicker" id="horizonRange"></p><h2 id="horizonTitle">温度与降雨趋势</h2></div>
-        <p class="planner-horizon-updated" id="horizonUpdated"></p>
-      </header>
-      <div class="chart" id="trendchart"></div>
-      <details class="planner-horizon-details">
-        <summary>逐日明细 <small id="horizonCount"></small></summary>
-        <p class="planner-horizon-hint" id="horizonHint">全天预报，不受行程条件影响。点日期查看评分、可信度和来源。</p>
-        <ol id="horizonDays" class="planner-horizon-days"></ol>
-      </details>
-      <p id="horizonModelNote" class="planner-horizon-hint" hidden>单独查看 <a href="./guangzhou.html#trendchart">广州 ECMWF 最高温曲线</a>。</p>
-    </section>
+    <dialog id="weatherMap" class="planner-map-dialog" aria-labelledby="weatherMapTitle">
+      <header><div><h2 id="weatherMapTitle">地图选区</h2><p id="weatherMapHelp"></p></div>
+      <button id="weatherMapClose" type="button" aria-label="关闭地图">关闭</button></header>
+      <div id="weatherMapCanvas"></div>
+      <div id="weatherMapChoices" aria-label="广州行政区"></div>
+      <p id="weatherMapStatus" class="planner-help" role="status"></p>
+      <footer><button id="weatherMapDefault" type="button">原四区综合</button>
+      <button id="weatherMapConfirm" type="button">查看天气</button>
+      <button id="weatherMapSearch" type="button" hidden>搜索区县名</button></footer>
+      <small id="weatherMapSource">区界示意：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a> · <a href="./assets/guangzhou-districts.LICENSE.txt" target="_blank" rel="noopener noreferrer">geoBoundaries / ODbL</a></small>
+    </dialog>
   </main>
 
   <script>
@@ -307,7 +301,6 @@
     window.GZ_GEOCODING_API_BASE = '/api/geocoding';
   </script>
   <script src="./assets/app-core.js?v=20261203"></script>
-  <script src="./assets/app-charts.js?v=20261203-calm-v1"></script>
-  <script type="module" src="./assets/planner.js?v=20261212-dry1"></script>
+  <script type="module" src="./assets/planner.js?v=20261217-area5"></script>
 </body>
 </html>

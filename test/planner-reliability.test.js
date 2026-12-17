@@ -242,3 +242,33 @@ test('未知雨概率不能把无雨趋势升级为确定推荐', () => {
   const rows=Array.from({length:4},(_,i)=>({...day(i,'阴'),lead:i,mmMed:0,popMax:null}));
   assert.equal(plan(rows,{goal:'dry'}).current.dryConfidence,1);
 });
+
+test('中文城市只有另一种市后缀写法时补查，精确匹配时不补查', async () => {
+  for (const [query, alternate] of [['厦门','厦门市'], ['厦門','厦门市'], ['廈門','厦门市'], ['杭州市','杭州']]) {
+    const seen = [];
+    const match = { ...GUANGZHOU, name: alternate };
+    const { cities } = await cityMatches(query, async term => {
+      seen.push(term);
+      return { cities: term === alternate ? [match] : [] };
+    });
+    assert.deepEqual(seen, [query, alternate]);
+    assert.deepEqual(cities, [match]);
+    const exact = await cityMatches(query, async term => {
+      assert.equal(term, query);
+      return { cities: [match] };
+    });
+    assert.deepEqual(exact.cities, [match]);
+  }
+});
+
+test('城市切换中断后不发起拓宽查询；后端故障不冒充查无此地', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let seen = 0;
+  await cityMatches('厦门', async () => { seen++; return { cities: [] }; }, controller.signal);
+  assert.equal(seen, 1);
+  await assert.rejects(cityMatches('厦门', async term => {
+    if (term === '厦门') return { cities: [] };
+    throw new Error('网络故障');
+  }), /网络故障/);
+});
